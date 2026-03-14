@@ -291,7 +291,7 @@ seasonal:
     description: "Holiday Christmas puzzles"
     keywords: ["Christmas", "holiday", "gifts", "snow", "festive"]
     recommended_puzzles: ["word_search", "crossword"]
-    cover_style: "warm"
+    cover_style: "festive"
   halloween:
     display_name: "Halloween"
     description: "Spooky Halloween puzzles"
