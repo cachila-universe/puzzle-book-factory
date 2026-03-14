@@ -172,7 +172,7 @@ class MetadataEngine:
         if isinstance(categories, list):
             result["categories"] = [str(c) for c in categories[:2]]
 
-        # Normalise price to string
+        # Normalize price to string
         result["price"] = str(result.get("price", "7.99"))
 
         return result

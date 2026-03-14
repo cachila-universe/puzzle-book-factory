@@ -6,7 +6,7 @@ from typing import Dict, List, Optional, Tuple
 
 
 class MazeGenerator:
-    """Generates mazes using randomised DFS and solves them with BFS."""
+    """Generates mazes using randomized DFS and solves them with BFS."""
 
     def __init__(self, size: int = 20, seed: Optional[int] = None) -> None:
         if size < 5:
@@ -57,7 +57,7 @@ class MazeGenerator:
         return (row * 2 + 1, col * 2 + 1)
 
     def _generate_dfs(self) -> None:
-        """Carve passages using iterative randomised DFS."""
+        """Carve passages using iterative randomized DFS."""
         start_row, start_col = 0, 0
         gr, gc = self._cell_to_grid(start_row, start_col)
         self._grid[gr][gc] = 0

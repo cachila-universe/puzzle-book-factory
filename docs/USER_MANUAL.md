@@ -9,7 +9,7 @@ After completing the setup, you can generate your first complete puzzle book in 
 source .venv/bin/activate
 
 # 2. Generate a word-search book
-python -m src.cli generate \
+python -m src.cli build \
     --niche gardening \
     --type word_search \
     --count 30
@@ -24,10 +24,10 @@ That's it. The interior PDF, metadata, and disclosure files are ready.
 
 ## All CLI Commands
 
-### `generate` — Create a single puzzle book
+### `build` — Create a single puzzle book
 
 ```
-python -m src.cli generate [OPTIONS]
+python -m src.cli build [OPTIONS]
 
 Options:
   --niche TEXT        Theme niche (e.g. gardening, fishing, camping)  [required]
@@ -44,14 +44,14 @@ Options:
 **Examples:**
 ```bash
 # Basic word search
-python -m src.cli generate --niche fishing --type word_search
+python -m src.cli build --niche fishing --type word_search
 
 # Hard sudoku with custom output path
-python -m src.cli generate --niche camping --type sudoku \
+python -m src.cli build --niche camping --type sudoku \
     --difficulty hard --output output/camping_hard_sudoku
 
 # Reproducible book with seed
-python -m src.cli generate --niche cooking --type word_search --seed 42
+python -m src.cli build --niche cooking --type word_search --seed 42
 ```
 
 ---
@@ -131,7 +131,7 @@ Output shows today's publish count, remaining slots, and the 30-day history.
 
 1. **Choose a niche.** Run `python -m src.cli list-niches` to see all built-in options.
 2. **Choose a puzzle type.** `word_search`, `sudoku`, `maze`, or `crossword`.
-3. **Generate:** `python -m src.cli generate --niche <niche> --type <type>`
+3. **Generate:** `python -m src.cli build --niche <niche> --type <type>`
 4. **Review output files** in the generated directory.
 5. **Open `metadata.json`** — review and lightly edit the title/description if needed.
 6. **Open `interior.pdf`** in a PDF viewer to verify layout.
