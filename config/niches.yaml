@@ -1,0 +1,362 @@
+# Pre-built niche list for Puzzle Book Factory
+# Each niche has: display_name, description, keywords (for cover/metadata), puzzle_types (best types for this niche)
+
+hobbies:
+  gardening:
+    display_name: "Gardening"
+    description: "Word puzzles for garden enthusiasts"
+    keywords: ["plants", "flowers", "vegetables", "garden", "nature"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "earthy"
+  fishing:
+    display_name: "Fishing"
+    description: "Puzzles for fishing fans"
+    keywords: ["fish", "lake", "river", "bait", "tackle"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "cool"
+  camping:
+    display_name: "Camping"
+    description: "Outdoor adventure puzzles"
+    keywords: ["campfire", "tent", "nature", "outdoors", "wilderness"]
+    recommended_puzzles: ["word_search", "maze"]
+    cover_style: "earthy"
+  hiking:
+    display_name: "Hiking"
+    description: "Trail and nature puzzles"
+    keywords: ["trail", "mountain", "nature", "outdoors", "boots"]
+    recommended_puzzles: ["word_search", "maze"]
+    cover_style: "earthy"
+  birdwatching:
+    display_name: "Birdwatching"
+    description: "Bird-themed puzzle books"
+    keywords: ["birds", "nature", "wildlife", "feathers", "binoculars"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "calm"
+  cooking:
+    display_name: "Cooking"
+    description: "Culinary puzzles and word games"
+    keywords: ["recipes", "food", "kitchen", "chef", "ingredients"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  baking:
+    display_name: "Baking"
+    description: "Sweet and savory baking puzzles"
+    keywords: ["bread", "cake", "pastry", "flour", "oven"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  knitting:
+    display_name: "Knitting"
+    description: "Cozy knitting-themed puzzles"
+    keywords: ["yarn", "needles", "wool", "patterns", "cozy"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "calm"
+  crocheting:
+    display_name: "Crocheting"
+    description: "Crochet-themed word puzzles"
+    keywords: ["yarn", "hook", "patterns", "stitches", "crafts"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "calm"
+  photography:
+    display_name: "Photography"
+    description: "Photography and camera-themed puzzles"
+    keywords: ["camera", "lens", "exposure", "light", "shots"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+  painting:
+    display_name: "Painting"
+    description: "Art and painting puzzles"
+    keywords: ["canvas", "brush", "colors", "art", "studio"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+  woodworking:
+    display_name: "Woodworking"
+    description: "Woodworking and carpentry puzzles"
+    keywords: ["wood", "tools", "crafts", "furniture", "sawdust"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "earthy"
+  quilting:
+    display_name: "Quilting"
+    description: "Quilting and sewing puzzles"
+    keywords: ["fabric", "thread", "patterns", "sewing", "patchwork"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  scrapbooking:
+    display_name: "Scrapbooking"
+    description: "Scrapbooking and crafts puzzles"
+    keywords: ["memories", "photos", "stickers", "crafts", "paper"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+
+professions:
+  nurses:
+    display_name: "Nurses"
+    description: "Medical and nursing puzzles"
+    keywords: ["hospital", "care", "medicine", "health", "patients"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku"]
+    cover_style: "calm"
+  teachers:
+    display_name: "Teachers"
+    description: "Education-themed puzzles"
+    keywords: ["school", "learning", "classroom", "students", "education"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku"]
+    cover_style: "vibrant"
+  firefighters:
+    display_name: "Firefighters"
+    description: "Firefighting and rescue puzzles"
+    keywords: ["fire", "rescue", "courage", "hose", "station"]
+    recommended_puzzles: ["word_search", "maze"]
+    cover_style: "warm"
+  truck_drivers:
+    display_name: "Truck Drivers"
+    description: "Road and trucking puzzles"
+    keywords: ["highway", "roads", "travel", "miles", "freight"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "earthy"
+  doctors:
+    display_name: "Doctors"
+    description: "Medical and science puzzles"
+    keywords: ["medicine", "health", "anatomy", "science", "clinic"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku"]
+    cover_style: "calm"
+  veterinarians:
+    display_name: "Veterinarians"
+    description: "Animal care and vet puzzles"
+    keywords: ["animals", "pets", "care", "medicine", "clinic"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "calm"
+  chefs:
+    display_name: "Chefs"
+    description: "Culinary arts puzzles"
+    keywords: ["kitchen", "recipes", "flavors", "cooking", "gourmet"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  librarians:
+    display_name: "Librarians"
+    description: "Books and library-themed puzzles"
+    keywords: ["books", "reading", "library", "knowledge", "stories"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "calm"
+  mechanics:
+    display_name: "Mechanics"
+    description: "Cars and mechanics puzzles"
+    keywords: ["engine", "tools", "cars", "repairs", "garage"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "earthy"
+  pilots:
+    display_name: "Pilots"
+    description: "Aviation and flight puzzles"
+    keywords: ["aviation", "flight", "clouds", "airport", "skies"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku"]
+    cover_style: "cool"
+
+demographics:
+  seniors:
+    display_name: "Seniors"
+    description: "Large-print puzzles for seniors"
+    keywords: ["relaxing", "easy", "large print", "leisure", "seniors"]
+    recommended_puzzles: ["word_search", "sudoku", "crossword"]
+    cover_style: "calm"
+  large_print_adults:
+    display_name: "Large Print Adults"
+    description: "Easy-to-read large print puzzles"
+    keywords: ["large print", "clear", "easy reading", "accessible"]
+    recommended_puzzles: ["word_search", "sudoku"]
+    cover_style: "calm"
+  kids_6_to_8:
+    display_name: "Kids Ages 6-8"
+    description: "Fun puzzles for young children"
+    keywords: ["kids", "fun", "easy", "colorful", "learning"]
+    recommended_puzzles: ["word_search", "maze"]
+    cover_style: "vibrant"
+  kids_8_to_10:
+    display_name: "Kids Ages 8-10"
+    description: "Challenging puzzles for kids"
+    keywords: ["kids", "fun", "adventure", "learning", "games"]
+    recommended_puzzles: ["word_search", "maze", "sudoku"]
+    cover_style: "vibrant"
+  kids_10_to_12:
+    display_name: "Kids Ages 10-12"
+    description: "Brain-teasing puzzles for preteens"
+    keywords: ["kids", "brain", "challenge", "fun", "games"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku", "maze"]
+    cover_style: "vibrant"
+  teens:
+    display_name: "Teens"
+    description: "Cool puzzles for teenagers"
+    keywords: ["teens", "challenge", "cool", "brain", "fun"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku", "maze"]
+    cover_style: "vibrant"
+  retirees:
+    display_name: "Retirees"
+    description: "Relaxing puzzles for retirees"
+    keywords: ["retirement", "leisure", "relaxing", "calm", "fun"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku"]
+    cover_style: "calm"
+  new_moms:
+    display_name: "New Moms"
+    description: "Baby and motherhood puzzles"
+    keywords: ["baby", "mom", "motherhood", "family", "love"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+
+interests:
+  dog_lovers:
+    display_name: "Dog Lovers"
+    description: "Canine-themed word puzzles"
+    keywords: ["dogs", "puppies", "breeds", "pets", "paws"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  cat_lovers:
+    display_name: "Cat Lovers"
+    description: "Feline-themed word puzzles"
+    keywords: ["cats", "kittens", "feline", "paws", "purr"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "cool"
+  horse_lovers:
+    display_name: "Horse Lovers"
+    description: "Equestrian-themed puzzles"
+    keywords: ["horses", "equestrian", "riding", "stable", "mane"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "earthy"
+  coffee_lovers:
+    display_name: "Coffee Lovers"
+    description: "Coffee and cafe-themed puzzles"
+    keywords: ["coffee", "espresso", "latte", "beans", "brew"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  wine_lovers:
+    display_name: "Wine Lovers"
+    description: "Wine and vineyard-themed puzzles"
+    keywords: ["wine", "grapes", "vineyard", "vintage", "cellar"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  travel:
+    display_name: "Travel"
+    description: "World travel and geography puzzles"
+    keywords: ["travel", "countries", "adventure", "world", "journey"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+  astronomy:
+    display_name: "Astronomy"
+    description: "Space and astronomy puzzles"
+    keywords: ["stars", "planets", "space", "galaxy", "universe"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku"]
+    cover_style: "cool"
+  ocean_lovers:
+    display_name: "Ocean Lovers"
+    description: "Ocean and marine life puzzles"
+    keywords: ["ocean", "sea", "marine", "waves", "beach"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "cool"
+  mountain_lovers:
+    display_name: "Mountain Lovers"
+    description: "Mountain and alpine puzzles"
+    keywords: ["mountains", "peaks", "hiking", "alpine", "nature"]
+    recommended_puzzles: ["word_search", "maze"]
+    cover_style: "earthy"
+  beach_lovers:
+    display_name: "Beach Lovers"
+    description: "Beach and coastal puzzles"
+    keywords: ["beach", "sand", "waves", "sun", "coastal"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+  music_lovers:
+    display_name: "Music Lovers"
+    description: "Music and instruments puzzles"
+    keywords: ["music", "songs", "instruments", "rhythm", "melody"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+  yoga:
+    display_name: "Yoga"
+    description: "Yoga and wellness puzzles"
+    keywords: ["yoga", "mindfulness", "peace", "wellness", "poses"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "calm"
+  meditation:
+    display_name: "Meditation"
+    description: "Mindfulness and meditation puzzles"
+    keywords: ["mindfulness", "peace", "calm", "breath", "wellness"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "calm"
+  sports_fans:
+    display_name: "Sports Fans"
+    description: "Sports and athletics puzzles"
+    keywords: ["sports", "games", "athletics", "team", "competition"]
+    recommended_puzzles: ["word_search", "crossword", "sudoku"]
+    cover_style: "vibrant"
+
+seasonal:
+  christmas:
+    display_name: "Christmas"
+    description: "Holiday Christmas puzzles"
+    keywords: ["Christmas", "holiday", "gifts", "snow", "festive"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "festive"
+  halloween:
+    display_name: "Halloween"
+    description: "Spooky Halloween puzzles"
+    keywords: ["Halloween", "spooky", "candy", "costumes", "pumpkin"]
+    recommended_puzzles: ["word_search", "maze"]
+    cover_style: "vibrant"
+  valentines_day:
+    display_name: "Valentine's Day"
+    description: "Love and romance puzzles"
+    keywords: ["love", "hearts", "romance", "sweet", "Valentine"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  summer:
+    display_name: "Summer"
+    description: "Summer fun puzzles"
+    keywords: ["summer", "sun", "beach", "vacation", "warmth"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+  spring:
+    display_name: "Spring"
+    description: "Spring and renewal puzzles"
+    keywords: ["spring", "flowers", "bloom", "renewal", "nature"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+  thanksgiving:
+    display_name: "Thanksgiving"
+    description: "Harvest and gratitude puzzles"
+    keywords: ["thanksgiving", "harvest", "family", "gratitude", "feast"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "warm"
+  easter:
+    display_name: "Easter"
+    description: "Spring and Easter puzzles"
+    keywords: ["Easter", "spring", "eggs", "bunny", "renewal"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "vibrant"
+
+travel:
+  rv_travelers:
+    display_name: "RV Travelers"
+    description: "RV and road travel puzzles"
+    keywords: ["RV", "roadtrip", "camping", "travel", "adventure"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "earthy"
+  road_trip:
+    display_name: "Road Trip"
+    description: "Road trip and highway puzzles"
+    keywords: ["roadtrip", "highway", "journey", "miles", "adventure"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "earthy"
+  cruise_lovers:
+    display_name: "Cruise Lovers"
+    description: "Cruise and ocean travel puzzles"
+    keywords: ["cruise", "ocean", "ship", "ports", "voyage"]
+    recommended_puzzles: ["word_search", "crossword"]
+    cover_style: "cool"
+  backpackers:
+    display_name: "Backpackers"
+    description: "Backpacking and adventure puzzles"
+    keywords: ["backpacking", "adventure", "trails", "outdoor", "travel"]
+    recommended_puzzles: ["word_search", "maze"]
+    cover_style: "earthy"
+  camping_road_trip:
+    display_name: "Camping Road Trip"
+    description: "Camping and road trip combination puzzles"
+    keywords: ["camping", "roadtrip", "nature", "adventure", "freedom"]
+    recommended_puzzles: ["word_search", "maze"]
+    cover_style: "earthy"

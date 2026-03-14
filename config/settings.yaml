@@ -1,0 +1,73 @@
+# Daily publishing limits
+publishing:
+  daily_limit: 2          # Recommended safe limit (KDP max is 3)
+  hard_limit: 3           # Absolute KDP maximum
+  warn_at: 2              # Warn when this many published today
+
+# Default book settings
+book_defaults:
+  trim_width: 8.5
+  trim_height: 11.0
+  puzzle_count: 100
+  price: "7.99"
+  author_name: "Your Publishing Name"
+  paper_type: "white"     # white or cream
+
+# Ollama settings
+ollama:
+  metadata_model: "llama3"
+  wordlist_model: "llama3"
+  niche_model: "mistral"
+  fallback_to_templates: true
+  timeout: 120
+  host: "http://localhost:11434"
+
+# Cover settings
+covers:
+  dpi: 300
+  use_personal_photos: true
+  photos_directory: "assets/backgrounds/"
+  default_palette: "calm"
+  output_format: "PDF"    # PDF or PNG
+
+# Puzzle settings
+puzzles:
+  word_search:
+    grid_size: 15
+    words_per_puzzle: 15
+    directions:
+      - horizontal
+      - vertical
+      - diagonal
+      - reverse_horizontal
+      - reverse_vertical
+      - reverse_diagonal
+  sudoku:
+    default_difficulty: "medium"
+    difficulty_levels:
+      easy: 30
+      medium: 45
+      hard: 55
+  maze:
+    default_size: 20
+    complexity: 1.0
+  crossword:
+    min_words: 10
+    max_words: 20
+    grid_size: 15
+
+# Output settings
+output:
+  base_dir: "output"
+  data_dir: "data"
+  publish_log: "data/publish_log.json"
+
+# Paths
+paths:
+  fonts_dir: "assets/fonts/"
+  backgrounds_dir: "assets/backgrounds/"
+  templates_dir: "assets/templates/"
+  banned_words: "config/banned_words.json"
+  niches: "config/niches.yaml"
+  palettes: "config/palettes.yaml"
+  kdp_specs: "config/kdp_specs.yaml"

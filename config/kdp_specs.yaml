@@ -1,0 +1,82 @@
+# KDP (Kindle Direct Publishing) specifications
+# Based on KDP's official requirements as of 2025
+
+trim_sizes:
+  standard_8x10:
+    width: 8.0
+    height: 10.0
+    unit: inches
+    common_use: "Activity books, puzzle books"
+
+  standard_8_5x11:
+    width: 8.5
+    height: 11.0
+    unit: inches
+    common_use: "Standard puzzle books (recommended for this project)"
+    default: true
+
+  standard_6x9:
+    width: 6.0
+    height: 9.0
+    unit: inches
+    common_use: "Smaller puzzle books"
+
+  large_print_8_5x11:
+    width: 8.5
+    height: 11.0
+    unit: inches
+    common_use: "Large print puzzles for seniors"
+
+margins:
+  standard:
+    gutter: 0.75          # Inside margin (binding side)
+    outside: 0.625        # Outside margin
+    top: 0.75
+    bottom: 0.75
+
+  large_print:
+    gutter: 0.875
+    outside: 0.75
+    top: 0.875
+    bottom: 0.875
+
+bleed:
+  amount: 0.125           # inches on all sides
+  full_cover_bleed: true
+
+spine:
+  white_paper_per_page: 0.002252   # inches per page
+  cream_paper_per_page: 0.0025     # inches per page
+  minimum_spine: 0.0625            # Minimum spine width
+
+cover:
+  dpi: 300
+  color_space: "RGB"      # Convert to CMYK for print if possible
+  format: "PDF"
+  # Cover width = back + spine + front + (bleed * 2)
+  # Cover height = trim_height + (bleed * 2)
+
+interior:
+  dpi: 300
+  color_mode: "Black and White"
+  font_embedding: required
+  format: "PDF"
+
+page_count:
+  minimum: 24
+  maximum: 828
+  recommended_puzzle_book: 100
+
+pricing:
+  minimum_price_usd: 0.99
+  recommended_puzzle_book: 7.99
+  royalty_rate_60percent_threshold: 9.99
+  royalty_60_percent: 0.60
+  royalty_35_percent: 0.35
+
+ai_disclosure:
+  required: true
+  field_name: "AI Content"
+  options:
+    - "Did not use AI tools"
+    - "Used AI tools - describe below"
