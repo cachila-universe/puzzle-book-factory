@@ -159,8 +159,8 @@ class CoverGenerator:
             opacity = 1.0 - abs((y - band_y) / band_h - 0.5) * 2
             ar = int(accent[0] * opacity + primary[0] * (1 - opacity))
             ag = int(accent[1] * opacity + primary[1] * (1 - opacity))
-            ab_ = int(accent[2] * opacity + primary[2] * (1 - opacity))
-            draw.line([(0, y), (width, y)], fill=(ar, ag, ab_))
+            ab = int(accent[2] * opacity + primary[2] * (1 - opacity))
+            draw.line([(0, y), (width, y)], fill=(ar, ag, ab))
 
         # Subtle corner vignette
         img = self._apply_vignette(img, secondary)

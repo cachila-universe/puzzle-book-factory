@@ -313,7 +313,7 @@ class Orchestrator:
         pdf_path = str(Path(output_dir) / "interior.pdf")
         builder = PDFBuilder(
             output_path=pdf_path,
-            title=metadata.get("title", self._settings.get("book_defaults", {}).get("author_name", "Puzzle Book")),
+            title=metadata.get("title", "Puzzle Book"),
             author=self._author,
         )
         return builder.build(puzzles, puzzle_type, niche, metadata=metadata)
