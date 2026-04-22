@@ -6,6 +6,11 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List
 
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    from backports.zoneinfo import ZoneInfo  # type: ignore[no-redef]
+
 
 class DailyLimiter:
     """Tracks daily publishing events and enforces configurable limits."""
@@ -16,11 +21,17 @@ class DailyLimiter:
         daily_limit: int = 2,
         hard_limit: int = 3,
         warn_at: int = 2,
+        timezone: str = "America/Edmonton",
     ) -> None:
         self.log_file = log_file
         self.daily_limit = daily_limit
         self.hard_limit = hard_limit
         self.warn_at = warn_at
+        self._tz = ZoneInfo(timezone)
+
+    def _today(self) -> datetime.date:
+        """Return today's date in the configured timezone."""
+        return datetime.datetime.now(self._tz).date()
 
     # ------------------------------------------------------------------
     # Public API
@@ -55,6 +66,8 @@ class DailyLimiter:
         niche: str,
         puzzle_type: str,
         output_dir: str,
+        asin: str = "",
+        title_variant_id: str = "",
     ) -> None:
         """Record a publish event to the log file."""
         data = self._load_log()
@@ -62,12 +75,17 @@ class DailyLimiter:
             data["publishes"] = []
 
         entry = {
-            "date": datetime.date.today().isoformat(),
-            "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+            "date": self._today().isoformat(),
+            "timestamp": datetime.datetime.now(self._tz).isoformat(),
             "book_id": book_id,
             "niche": niche,
             "puzzle_type": puzzle_type,
             "output_dir": str(output_dir),
+            "asin": asin,
+            "title_variant_id": title_variant_id,
+            "rating": None,
+            "review_count": 0,
+            "sales_rank": None,
         }
         data["publishes"].append(entry)
         self._save_log(data)
@@ -76,7 +94,7 @@ class DailyLimiter:
         """Return publishing events from the last `days` days."""
         data = self._load_log()
         publishes = data.get("publishes", [])
-        cutoff = datetime.date.today() - datetime.timedelta(days=days)
+        cutoff = self._today() - datetime.timedelta(days=days)
         result = []
         for entry in publishes:
             try:
@@ -86,6 +104,43 @@ class DailyLimiter:
             except (KeyError, ValueError):
                 pass
         return result
+
+    def update_book_tracking(
+        self,
+        book_id: str,
+        *,
+        asin: str = "",
+        rating: float | None = None,
+        review_count: int | None = None,
+        sales_rank: int | None = None,
+    ) -> bool:
+        """Update tracking fields for a previously published book.
+
+        Returns True if the book_id was found and updated.
+        """
+        data = self._load_log()
+        for entry in data.get("publishes", []):
+            if entry.get("book_id") == book_id:
+                if asin:
+                    entry["asin"] = asin
+                if rating is not None:
+                    entry["rating"] = rating
+                if review_count is not None:
+                    entry["review_count"] = review_count
+                if sales_rank is not None:
+                    entry["sales_rank"] = sales_rank
+                entry["last_tracked"] = datetime.datetime.now(self._tz).isoformat()
+                self._save_log(data)
+                return True
+        return False
+
+    def get_tracked_books(self) -> List[Dict[str, Any]]:
+        """Return all published books that have an ASIN recorded."""
+        data = self._load_log()
+        return [
+            e for e in data.get("publishes", [])
+            if e.get("asin")
+        ]
 
     # ------------------------------------------------------------------
     # Private helpers
@@ -112,7 +167,7 @@ class DailyLimiter:
     def _get_today_count(self) -> int:
         """Return the number of publishes recorded for today."""
         data = self._load_log()
-        today = datetime.date.today().isoformat()
+        today = self._today().isoformat()
         return sum(
             1
             for entry in data.get("publishes", [])

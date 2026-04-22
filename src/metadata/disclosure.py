@@ -20,6 +20,7 @@ class DisclosureGenerator:
         puzzle_type: str,
         used_ollama: bool = True,
         has_personal_photos: bool = False,
+        author_name: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Return a complete disclosure dict with all required text fields.
 
@@ -36,7 +37,7 @@ class DisclosureGenerator:
             used_ollama=used_ollama,
         )
         copyright_notice = self.get_copyright_notice(
-            author_name="Puzzle Book Factory", year=year
+            author_name=author_name or "SharpMind Press", year=year
         )
         legal_notes = self.get_legal_notes(
             niche=niche_display,
@@ -74,14 +75,16 @@ class DisclosureGenerator:
             ai_statement = (
                 "This book's title, subtitle, description, and thematic word lists "
                 "were generated with the assistance of AI language model software. "
-                "All puzzle content (grids, solutions, and layouts) was created "
-                "programmatically using verified algorithms."
+                "The cover background image was generated using AI image generation "
+                "software (Stable Diffusion XL). All puzzle content (grids, solutions, "
+                "and layouts) was created programmatically using verified algorithms."
             )
         else:
             ai_statement = (
                 "This book was created using automated puzzle-generation software. "
-                "All puzzle content (grids, solutions, and layouts) was generated "
-                "programmatically using verified algorithms."
+                "The cover background image was generated using AI image generation "
+                "software (Stable Diffusion XL). All puzzle content (grids, solutions, "
+                "and layouts) was generated programmatically using verified algorithms."
             )
 
         return (
@@ -151,8 +154,10 @@ class DisclosureGenerator:
             ]
         else:
             lines += [
-                "   - Cover background is a programmatically generated gradient.",
-                "   - No third-party images were used.",
+                "   - Cover background image was generated using Stable Diffusion XL,",
+                "     an AI image generation model, running locally.",
+                "   - Typography and layout overlays were added programmatically.",
+                "   - No third-party stock images or photographs were used.",
             ]
 
         lines += [

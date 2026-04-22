@@ -7,11 +7,23 @@ from typing import List, Optional, Tuple
 from PIL import Image, ImageDraw, ImageFont
 
 
+# Paths relative to assets/fonts/ for each logical style.
+# Uses Oswald for bold/heading (cover titles), Lato for body and italic.
+_FONT_FILES = {
+    "regular": "Lato/Lato-Regular.ttf",
+    "bold":    "Oswald/static/Oswald-Bold.ttf",
+    "italic":  "Lato/Lato-Italic.ttf",
+}
+
+# Resolved default: <project_root>/assets/fonts/
+_DEFAULT_FONTS_DIR = Path(__file__).resolve().parent.parent.parent / "assets" / "fonts"
+
+
 class Typography:
     """Handles font loading and text rendering for book covers."""
 
     def __init__(self, fonts_dir: Optional[str] = None) -> None:
-        self.fonts_dir = Path(fonts_dir) if fonts_dir else None
+        self.fonts_dir = Path(fonts_dir) if fonts_dir else _DEFAULT_FONTS_DIR
         self._font_cache: dict = {}
 
     # ------------------------------------------------------------------
@@ -69,7 +81,7 @@ class Typography:
         color: Tuple[int, int, int] = (255, 255, 255),
     ) -> int:
         """Draw a centred subtitle. Returns the y-position after the text."""
-        font = self.get_font("regular", font_size)
+        font = self.get_font("bold", font_size)
         lines = self.wrap_text(text, font, width, draw)
         current_y = y
         for line in lines:
@@ -96,7 +108,7 @@ class Typography:
         color: Tuple[int, int, int] = (255, 255, 255),
     ) -> int:
         """Draw a centred author name. Returns the y-position after the text."""
-        font = self.get_font("italic", font_size)
+        font = self.get_font("bold", font_size)
         bbox = draw.textbbox((0, 0), text, font=font)
         text_w = bbox[2] - bbox[0]
         text_h = bbox[3] - bbox[1]
@@ -149,26 +161,33 @@ class Typography:
     # ------------------------------------------------------------------
 
     def _load_font(self, style: str, size: int) -> ImageFont.ImageFont:
-        """Attempt to load a TTF font file; fall back to default."""
+        """Load the TTF for the given style from assets/fonts/; fall back gracefully."""
+        # 1. Try the explicit per-style mapping against the project fonts directory.
         if self.fonts_dir and self.fonts_dir.exists():
-            style_map = {
-                "bold": ["Bold.ttf", "bold.ttf", "-Bold.ttf"],
-                "italic": ["Italic.ttf", "italic.ttf", "-Italic.ttf"],
-                "regular": ["Regular.ttf", "regular.ttf", ".ttf"],
-            }
-            suffixes = style_map.get(style, ["Regular.ttf"])
-            for f in self.fonts_dir.iterdir():
-                for suffix in suffixes:
-                    if f.name.endswith(suffix):
-                        try:
-                            return ImageFont.truetype(str(f), size)
-                        except Exception:
-                            pass
+            relative = _FONT_FILES.get(style, _FONT_FILES["regular"])
+            candidate = self.fonts_dir / relative
+            if candidate.exists():
+                try:
+                    return ImageFont.truetype(str(candidate), size)
+                except Exception:
+                    pass
 
-        # Try common system fonts
+            # 2. Fallback: scan all .ttf files recursively and match by suffix.
+            suffix_map = {
+                "bold":    "-Bold.ttf",
+                "italic":  "-Italic.ttf",
+                "regular": "-Regular.ttf",
+            }
+            target_suffix = suffix_map.get(style, "-Regular.ttf")
+            for f in sorted(self.fonts_dir.rglob("*.ttf")):
+                if f.name.endswith(target_suffix):
+                    try:
+                        return ImageFont.truetype(str(f), size)
+                    except Exception:
+                        pass
+
+        # 3. macOS / Windows system font fallbacks.
         system_fonts = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
             "/System/Library/Fonts/Helvetica.ttc",
             "C:/Windows/Fonts/arial.ttf",
         ]
@@ -179,8 +198,4 @@ class Typography:
                 except Exception:
                     pass
 
-        # Absolute last resort
-        try:
-            return ImageFont.load_default()
-        except Exception:
-            return ImageFont.load_default()
+        return ImageFont.load_default()

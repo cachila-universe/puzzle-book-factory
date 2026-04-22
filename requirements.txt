@@ -1,9 +1,25 @@
 # Core dependencies
 reportlab>=4.0.0
 Pillow>=10.0.0
+pypdf>=4.0.0
 click>=8.1.0
 PyYAML>=6.0.0
 requests>=2.31.0
+
+# AI image generation
+diffusers>=0.25.0
+transformers>=4.36.0
+accelerate>=0.25.0
+safetensors>=0.4.0
+
+# Dashboard
+Flask>=3.0.0
+Flask-SocketIO>=5.3.0
+python-socketio>=5.10.0
+pytz>=2023.3
+
+# Automation
+playwright>=1.40.0
 
 # Development and testing
 pytest>=7.4.0

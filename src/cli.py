@@ -38,7 +38,7 @@ def cli() -> None:
     "--puzzle-type",
     "-p",
     required=True,
-    type=click.Choice(["word_search", "sudoku", "maze", "crossword"], case_sensitive=False),
+    type=click.Choice(["word_search", "sudoku", "maze", "crossword", "combo", "window_sudoku", "star_sudoku", "samurai_sudoku"], case_sensitive=False),
     help="Type of puzzle to generate",
 )
 @click.option("--seed", "-s", default=None, type=int, help="Random seed for reproducibility")
@@ -279,13 +279,90 @@ def niches() -> None:
 # metadata command
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# cluster command
+# ---------------------------------------------------------------------------
+
+@cli.command()
+@click.option("--niche", "-n", required=True, help="Niche key (e.g. nurses, gardening)")
+@click.option(
+    "--max-books",
+    "-m",
+    default=22,
+    type=click.IntRange(1, 22),
+    help="Maximum books to generate (default: 22)",
+)
+@click.option("--seed", "-s", default=None, type=int, help="Base random seed")
+@click.option(
+    "--override-limit",
+    is_flag=True,
+    default=False,
+    help="Bypass the daily publish limit",
+)
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    default=False,
+    help="Show the cluster plan without building anything",
+)
+def cluster(
+    niche: str,
+    max_books: int,
+    seed: Optional[int],
+    override_limit: bool,
+    dry_run: bool,
+) -> None:
+    """Build a full cluster of 15-22 variant books for a NICHE.
+
+    Generates difficulty variants, large print, combos, volumes,
+    seasonal editions, sub-niche drill-downs, and travel format –
+    all from a single command.
+    """
+    from .cluster_builder import build_cluster_plan, print_cluster_plan
+
+    orch = _make_orchestrator()
+
+    click.echo(f"\n🏭 Niche Cluster Builder: {niche}")
+    click.echo("═" * 55)
+
+    plan = build_cluster_plan(niche, max_books=max_books)
+    click.echo(print_cluster_plan(niche, plan))
+
+    if dry_run:
+        click.secho("\n📋 Dry run – no books built.", fg="cyan")
+        return
+
+    click.echo(f"\n🚀 Building {len(plan)} books…\n")
+
+    try:
+        results = orch.build_niche_cluster(
+            niche=niche,
+            max_books=max_books,
+            base_seed=seed,
+            override_limit=override_limit,
+            dry_run=False,
+        )
+        click.secho(
+            f"\n✅ Cluster complete! {len(results)} book(s) built:", fg="green"
+        )
+        for path in results:
+            click.echo(f"   → {path}")
+    except RuntimeError as exc:
+        click.secho(f"\n❌ Cluster build failed: {exc}", fg="red")
+        sys.exit(1)
+
+
+# ---------------------------------------------------------------------------
+# metadata command
+# ---------------------------------------------------------------------------
+
 @cli.command()
 @click.option("--niche", "-n", required=True, help="Niche key")
 @click.option(
     "--puzzle-type",
     "-p",
     required=True,
-    type=click.Choice(["word_search", "sudoku", "maze", "crossword"], case_sensitive=False),
+    type=click.Choice(["word_search", "sudoku", "maze", "crossword", "combo", "window_sudoku", "star_sudoku", "samurai_sudoku"], case_sensitive=False),
     help="Puzzle type",
 )
 def metadata(niche: str, puzzle_type: str) -> None:

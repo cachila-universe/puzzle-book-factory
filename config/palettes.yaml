@@ -11,7 +11,7 @@ palettes:
     text_color: "#FFFFFF"
     background_color: "#8B3A0F"
     overlay_color: "#D4621A"
-    overlay_opacity: 0.6
+    overlay_opacity: 0.18
     suitable_for: ["cooking", "baking", "christmas", "thanksgiving", "coffee_lovers", "wine_lovers"]
 
   cool:
@@ -23,7 +23,7 @@ palettes:
     text_color: "#FFFFFF"
     background_color: "#0D3A5C"
     overlay_color: "#1A5C8A"
-    overlay_opacity: 0.6
+    overlay_opacity: 0.18
     suitable_for: ["ocean_lovers", "astronomy", "fishing", "cruise_lovers", "cat_lovers"]
 
   earthy:
@@ -35,7 +35,7 @@ palettes:
     text_color: "#FFFFFF"
     background_color: "#3A4D25"
     overlay_color: "#5C7A3E"
-    overlay_opacity: 0.55
+    overlay_opacity: 0.15
     suitable_for: ["gardening", "camping", "hiking", "woodworking", "horse_lovers", "mountain_lovers", "backpackers", "rv_travelers"]
 
   vibrant:
@@ -47,7 +47,7 @@ palettes:
     text_color: "#FFFFFF"
     background_color: "#7B0F3A"
     overlay_color: "#E01F6A"
-    overlay_opacity: 0.5
+    overlay_opacity: 0.15
     suitable_for: ["kids_6_to_8", "kids_8_to_10", "kids_10_to_12", "teens", "sports_fans", "halloween", "music_lovers"]
 
   calm:
@@ -59,7 +59,7 @@ palettes:
     text_color: "#FFFFFF"
     background_color: "#3D4E6B"
     overlay_color: "#6B7FA8"
-    overlay_opacity: 0.5
+    overlay_opacity: 0.15
     suitable_for: ["seniors", "retirees", "yoga", "meditation", "nurses", "knitting", "crocheting"]
 
   elegant:
@@ -71,7 +71,7 @@ palettes:
     text_color: "#F5E6D0"
     background_color: "#0A1525"
     overlay_color: "#1C2E4A"
-    overlay_opacity: 0.65
+    overlay_opacity: 0.20
     suitable_for: ["wine_lovers", "librarians", "doctors", "pilots"]
 
   festive:
@@ -83,5 +83,5 @@ palettes:
     text_color: "#FFFFFF"
     background_color: "#006400"
     overlay_color: "#B22222"
-    overlay_opacity: 0.55
+    overlay_opacity: 0.18
     suitable_for: ["christmas", "valentines_day", "easter"]

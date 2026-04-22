@@ -99,22 +99,31 @@ class MazeGenerator:
         exit_cell: Tuple[int, int],
     ) -> List[Tuple[int, int]]:
         """Find the solution path from entrance to exit using BFS."""
-        queue: deque = deque([[entrance]])
-        visited = {entrance}
+        parent: Dict[Tuple[int, int], Tuple[int, int] | None] = {entrance: None}
+        queue: deque = deque([entrance])
+        ws = self._wall_size
+        grid = self._grid
 
         while queue:
-            path = queue.popleft()
-            r, c = path[-1]
-            if (r, c) == exit_cell:
+            cell = queue.popleft()
+            if cell == exit_cell:
+                # Reconstruct path
+                path: List[Tuple[int, int]] = []
+                cur: Tuple[int, int] | None = cell
+                while cur is not None:
+                    path.append(cur)
+                    cur = parent[cur]
+                path.reverse()
                 return path
-            for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+            r, c = cell
+            for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 nr, nc = r + dr, c + dc
                 if (
-                    0 <= nr < self._wall_size
-                    and 0 <= nc < self._wall_size
-                    and self._grid[nr][nc] == 0
-                    and (nr, nc) not in visited
+                    0 <= nr < ws
+                    and 0 <= nc < ws
+                    and grid[nr][nc] == 0
+                    and (nr, nc) not in parent
                 ):
-                    visited.add((nr, nc))
-                    queue.append(path + [(nr, nc)])
+                    parent[(nr, nc)] = cell
+                    queue.append((nr, nc))
         return []

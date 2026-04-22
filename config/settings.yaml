@@ -1,36 +1,44 @@
-# Daily publishing limits
+# ═══════════════════════════════════════════════════════════════════════
+# Puzzle Book Factory 2.0 — Configuration
+# ═══════════════════════════════════════════════════════════════════════
+
+# ── Publishing Limits ────────────────────────────────────────────────
 publishing:
-  daily_limit: 2          # Recommended safe limit (KDP max is 3)
-  hard_limit: 3           # Absolute KDP maximum
+  daily_limit: 2          # Recommended safe daily limit
+  hard_limit: 3           # Absolute KDP maximum per day
   warn_at: 2              # Warn when this many published today
 
-# Default book settings
+# ── Book Defaults ────────────────────────────────────────────────────
 book_defaults:
-  trim_width: 8.5
-  trim_height: 11.0
+  trim_width: 6.0
+  trim_height: 9.0
   puzzle_count: 100
-  price: "7.99"
-  author_name: "Your Publishing Name"
-  paper_type: "white"     # white or cream
+  price: "9.99"  # Default for 6x9 B&W (printing ~$2.62, royalty ~$3.37 at 60%)
+  author_name: "SharpMind Press"
+  paper_type: "white"
 
-# Ollama settings
+# ── Ollama (AI Metadata) ────────────────────────────────────────────
 ollama:
   metadata_model: "llama3"
   wordlist_model: "llama3"
   niche_model: "mistral"
-  fallback_to_templates: true
+  fallback_to_templates: false
   timeout: 120
   host: "http://localhost:11434"
 
-# Cover settings
+# ── Cover Generation (SDXL) ─────────────────────────────────────────
 covers:
   dpi: 300
-  use_personal_photos: true
-  photos_directory: "assets/backgrounds/"
+  background_source: "sdxl"
+  backgrounds_directory: "assets/backgrounds/"
+  sdxl_model: "stabilityai/stable-diffusion-xl-base-1.0"
+  sdxl_steps: 25
+  sdxl_guidance_scale: 7.5
   default_palette: "calm"
-  output_format: "PDF"    # PDF or PNG
+  output_format: "PDF"
+  tint_opacity: 0.0        # 0.0 = no tint, 1.0 = full tier-colour overlay
 
-# Puzzle settings
+# ── Puzzle Settings ──────────────────────────────────────────────────
 puzzles:
   word_search:
     grid_size: 15
@@ -56,13 +64,19 @@ puzzles:
     max_words: 20
     grid_size: 15
 
-# Output settings
+# ── Output ───────────────────────────────────────────────────────────
 output:
   base_dir: "output"
   data_dir: "data"
   publish_log: "data/publish_log.json"
+  keep_temp: false
 
-# Paths
+# ── PDF ──────────────────────────────────────────────────────────────
+pdf:
+  trim_size: [6.0, 9.0]
+  puzzles_per_book: 100
+
+# ── Paths ────────────────────────────────────────────────────────────
 paths:
   fonts_dir: "assets/fonts/"
   backgrounds_dir: "assets/backgrounds/"
@@ -71,3 +85,83 @@ paths:
   niches: "config/niches.yaml"
   palettes: "config/palettes.yaml"
   kdp_specs: "config/kdp_specs.yaml"
+
+# ── Dashboard ────────────────────────────────────────────────────────
+dashboard:
+  port: 5005
+  timezone: "America/Edmonton"
+  # Books land here after generation — you review them before uploading
+  review_queue_dir: "output/review_queue"
+  # Books move here after successful marketplace upload
+  uploaded_dir: "output/uploaded"
+
+# ── Automation ───────────────────────────────────────────────────────
+# mode: "manual" — generate → review in dashboard → approve & upload
+# mode: "auto"   — generate AND upload without manual approval
+automation:
+  mode: "manual"
+
+  # Clustering — auto mode works through clusters sequentially
+  clustering:
+    active_cluster: ""                 # cluster key or "" for round-robin
+    books_per_cluster: 10              # books to build in one cluster before rotating
+    books_per_niche: 5                 # max books per niche within a cluster
+    puzzle_types_per_niche:
+      - word_search
+      - sudoku
+      - maze
+      - crossword
+
+  # ── Marketplace Configurations ───────────────────────────────────
+  platforms:
+    # Print / eBook
+    amazon_kdp:
+      enabled: true
+      daily_limit: 3
+      url: "https://kdp.amazon.com"
+      format: "paperback"
+      description: "Amazon KDP — largest global reach"
+
+    kobo:
+      enabled: false
+      url: "https://www.kobo.com/writinglife"
+      format: "ebook"
+      description: "Kobo Writing Life — strong in Canada, EU, Australasia"
+
+    apple_books:
+      enabled: false
+      url: "https://itunesconnect.apple.com"
+      format: "ebook"
+      description: "Apple Books — iOS/macOS readers"
+
+    # Digital Download / Printable
+    etsy:
+      enabled: false
+      url: "https://www.etsy.com/sell"
+      format: "digital_download"
+      description: "Etsy — sell printable PDF puzzles"
+
+    gumroad:
+      enabled: true
+      url: "https://gumroad.com"
+      format: "digital_download"
+      description: "Gumroad — simple digital storefront"
+
+    payhip:
+      enabled: true
+      url: "https://payhip.com"
+      format: "digital_download"
+      description: "Payhip — digital downloads with affiliate system"
+
+# ── Scaling Targets ──────────────────────────────────────────────────
+scaling:
+  year_1_target: 500
+  year_2_target: 1500
+  daily_production_target: 10
+  monthly_target: 300
+  output_format: "PDF"
+
+# ── Gumroad API (Sales Tracking) ────────────────────────────────────
+# Get your access token from: https://app.gumroad.com/settings/advanced
+gumroad:
+  access_token: ""
