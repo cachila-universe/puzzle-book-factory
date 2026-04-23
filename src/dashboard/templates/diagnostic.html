@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}System Diagnostic{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-heart-pulse me-2"></i>System Diagnostic</h2>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number" style="color: {% if summary.healthy %}#2E7D32{% else %}#C62828{% endif %};">
+                {% if summary.healthy %}<i class="bi bi-check-circle"></i>{% else %}<i class="bi bi-exclamation-triangle"></i>{% endif %}
+            </div>
+            <div class="label">{{ "HEALTHY" if summary.healthy else "ISSUES FOUND" }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number" style="color: #2E7D32;">{{ summary.ok }}</div>
+            <div class="label">Passed</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number" style="color: #E65100;">{{ summary.warn }}</div>
+            <div class="label">Warnings</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number" style="color: #C62828;">{{ summary.fail }}</div>
+            <div class="label">Failed</div>
+        </div>
+    </div>
+</div>
+
+<!-- Checks table grouped by category -->
+{% set ns = namespace(current_cat='') %}
+<div class="card bg-dark border-secondary">
+    <div class="card-body p-0">
+        <table class="table table-dark table-hover mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 40px;"></th>
+                    <th>Check</th>
+                    <th>Detail</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for check in checks %}
+                {% if check.category != ns.current_cat %}
+                {% set ns.current_cat = check.category %}
+                <tr style="background: var(--pbf-navy);">
+                    <td colspan="3" class="fw-bold" style="color: var(--pbf-gold); font-size: .9rem;">
+                        <i class="bi bi-folder me-1"></i>{{ check.category }}
+                    </td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <td class="text-center">
+                        {% if check.status == 'ok' %}
+                        <i class="bi bi-check-circle-fill" style="color: #2E7D32;"></i>
+                        {% elif check.status == 'warn' %}
+                        <i class="bi bi-exclamation-triangle-fill" style="color: #E65100;"></i>
+                        {% else %}
+                        <i class="bi bi-x-circle-fill" style="color: #C62828;"></i>
+                        {% endif %}
+                    </td>
+                    <td>{{ check.name }}</td>
+                    <td class="small text-muted">{{ check.detail }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="text-muted small mt-3">
+    <i class="bi bi-clock me-1"></i>Diagnostic run at {{ now() if now is defined else '' }}
+    <a href="/diagnostic" class="btn btn-sm btn-outline-info ms-3"><i class="bi bi-arrow-repeat me-1"></i>Re-run</a>
+</div>
+{% endblock %}

@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-bar-chart me-2"></i>Analytics</h2>
+{% if status %}<p class="text-muted mb-4">{{ status.time }}</p>{% endif %}
+
+<!-- Quick actions -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-plus-circle me-2"></i>Quick Generate</h5>
+                <p class="card-text text-muted">Create a new puzzle book with one click.</p>
+                <a href="/generate" class="btn btn-primary">Generate Book</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-inbox me-2"></i>Review Queue</h5>
+                <p class="card-text text-muted">{{ analytics.total_in_review }} book(s) waiting for review.</p>
+                <a href="/review" class="btn btn-outline-warning">Review Books</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-robot me-2"></i>Automation</h5>
+                <p class="card-text text-muted">Run an automated generation and upload cycle.</p>
+                <a href="/automation" class="btn btn-outline-primary">Open Automation</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number">{{ analytics.total_in_review }}</div>
+            <div class="label">In Review Queue</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number">{{ analytics.total_uploaded }}</div>
+            <div class="label">Total Uploaded</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number">{{ analytics.by_niche | length }}</div>
+            <div class="label">Unique Niches</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number">{{ analytics.total_logged }}</div>
+            <div class="label">Build Events Logged</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- SALES & REVENUE -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h4 class="mt-5 mb-3"><i class="bi bi-currency-dollar me-2"></i>Sales & Revenue</h4>
+{% if sales_summary %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card" style="border-color: #28a745;">
+            <div class="number" style="color: #28a745;">${{ "%.2f"|format(sales_summary.total_revenue) }}</div>
+            <div class="label">Total Revenue</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-color: #28a745;">
+            <div class="number" style="color: #28a745;">{{ sales_summary.total_sales }}</div>
+            <div class="label">Total Sales</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-color: #17a2b8;">
+            <div class="number" style="color: #17a2b8;">{{ sales_summary.by_platform | length }}</div>
+            <div class="label">Active Platforms</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-color: #17a2b8;">
+            <div class="number" style="color: #17a2b8;">{{ sales_summary.top_books | length }}</div>
+            <div class="label">Books with Sales</div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue chart + platform breakdown -->
+<div class="row g-3 mb-4">
+    <div class="col-md-8">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6>Daily Revenue — Last 30 Days</h6>
+                <canvas id="revenueChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6>Revenue by Platform</h6>
+                <canvas id="platformChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top sellers table -->
+{% if sales_summary.top_books %}
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-body">
+        <h6>Top Sellers</h6>
+        <table class="table table-sm table-dark mb-0">
+            <thead><tr><th>Book</th><th class="text-end">Sales</th><th class="text-end">Revenue</th></tr></thead>
+            <tbody>
+            {% for book in sales_summary.top_books[:10] %}
+            <tr>
+                <td>{{ book.product_name }}</td>
+                <td class="text-end">{{ book.quantity }}</td>
+                <td class="text-end">${{ "%.2f"|format(book.revenue) }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Refresh button -->
+<div class="mb-4">
+    <button class="btn btn-outline-success btn-sm" id="refreshSalesBtn" onclick="refreshSales()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Sales Data
+    </button>
+    <span class="text-muted ms-2 small" id="refreshStatus"></span>
+</div>
+
+{% else %}
+<div class="alert alert-secondary">
+    <i class="bi bi-info-circle me-2"></i>No sales data yet.
+    <button class="btn btn-outline-success btn-sm ms-2" id="refreshSalesBtn" onclick="refreshSales()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Fetch Sales
+    </button>
+    <span class="text-muted ms-2 small" id="refreshStatus"></span>
+    <div class="mt-2 small text-muted">
+        <strong>Setup:</strong> For Gumroad, add your access token to <code>config/settings.yaml</code> under <code>gumroad.access_token</code>.
+        For KDP, ensure you're logged in via the Platforms page.
+    </div>
+</div>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- PROFITABILITY -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h4 class="mt-5 mb-3"><i class="bi bi-calculator me-2"></i>Profitability</h4>
+{% if profitability and profitability.books %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card" style="border-color: #28a745;">
+            <div class="number" style="color: #28a745;">${{ "%.2f"|format(profitability.total_profit) }}</div>
+            <div class="label">Total Profit</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card" style="border-color: #ffc107;">
+            <div class="number" style="color: #ffc107;">${{ "%.2f"|format(profitability.total_revenue) }}</div>
+            <div class="label">Total Revenue</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card" style="border-color: #dc3545;">
+            <div class="number" style="color: #dc3545;">${{ "%.2f"|format(profitability.total_printing) }}</div>
+            <div class="label">Total Printing Costs</div>
+        </div>
+    </div>
+</div>
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-body">
+        <h6>Profitability Per Book (KDP)</h6>
+        <table class="table table-sm table-dark mb-0">
+            <thead>
+                <tr><th>Book</th><th>Niche</th><th class="text-end">Revenue</th><th class="text-end">Print Cost</th><th class="text-end">Profit</th><th class="text-end">Margin</th></tr>
+            </thead>
+            <tbody>
+            {% for b in profitability.books[:20] %}
+            <tr>
+                <td>{{ b.product_name }}</td>
+                <td><span class="badge badge-niche">{{ b.niche }}</span></td>
+                <td class="text-end">${{ "%.2f"|format(b.revenue) }}</td>
+                <td class="text-end">${{ "%.2f"|format(b.printing_cost) }}</td>
+                <td class="text-end {% if b.profit > 0 %}text-success{% else %}text-danger{% endif %}">${{ "%.2f"|format(b.profit) }}</td>
+                <td class="text-end">{{ "%.0f"|format(b.margin) }}%</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-secondary">
+    <i class="bi bi-info-circle me-2"></i>Profitability data appears once you have sales. Fetch sales data first.
+</div>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- A/B TESTING -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h4 class="mt-5 mb-3"><i class="bi bi-shuffle me-2"></i>A/B Testing — Title Variants</h4>
+{% if ab_data %}
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-body">
+        <p class="text-muted small mb-3">Books with the same niche + puzzle type are grouped. Compare performance across title variants to find what resonates.</p>
+        {% for group_key, variants in ab_data.items() %}
+        <h6 class="mt-3">{{ group_key | replace("_", " ") | title }}</h6>
+        <table class="table table-sm table-dark mb-3">
+            <thead><tr><th>Title</th><th>Variant ID</th><th class="text-end">Sales</th><th class="text-end">Revenue</th><th class="text-end">Sales Rank</th></tr></thead>
+            <tbody>
+            {% for v in variants %}
+            <tr>
+                <td>{{ v.title }}</td>
+                <td><span class="badge bg-secondary">{{ v.variant_id or "—" }}</span></td>
+                <td class="text-end">{{ v.sales }}</td>
+                <td class="text-end">${{ "%.2f"|format(v.revenue) }}</td>
+                <td class="text-end">{{ v.sales_rank or "—" }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<div class="alert alert-secondary">
+    <i class="bi bi-info-circle me-2"></i>A/B test data will appear once you have multiple title variants per niche with sales data.
+</div>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- PRODUCTION CHARTS -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<h4 class="mt-5 mb-3"><i class="bi bi-graph-up me-2"></i>Production</h4>
+<!-- Charts row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-8">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6>Daily Production — Last 30 Days</h6>
+                <canvas id="dailyChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6>By Puzzle Type</h6>
+                <canvas id="typeChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Niche breakdown -->
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6>Books Per Niche</h6>
+                <canvas id="nicheChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6>Niche Breakdown</h6>
+                <table class="table table-sm table-dark mb-0">
+                    <thead><tr><th>Niche</th><th class="text-end">Books</th><th class="text-end">% of Total</th></tr></thead>
+                    <tbody>
+                    {% set total = analytics.total_logged if analytics.total_logged > 0 else 1 %}
+                    {% for niche, count in analytics.by_niche.items() %}
+                    <tr>
+                        <td>{{ niche | title }}</td>
+                        <td class="text-end">{{ count }}</td>
+                        <td class="text-end">{{ (count / total * 100) | round(1) }}%</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const dailyData = {{ analytics.daily_counts | tojson }};
+const nicheData = {{ analytics.by_niche | tojson }};
+const typeData = {{ analytics.by_type | tojson }};
+const colors = ['#6B7FA8','#A8B4C8','#3D4E6B','#8B9DC3','#4A6FA5','#7B8EB8','#5C6B8A','#9EAEC8','#2D4059','#B8C5D8'];
+
+// Daily production bar chart
+new Chart(document.getElementById('dailyChart'), {
+    type: 'bar',
+    data: {
+        labels: dailyData.map(d => d.date.slice(5)),
+        datasets: [{ label: 'Books', data: dailyData.map(d => d.count), backgroundColor: '#6B7FA8', borderRadius: 4 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }
+});
+
+// Puzzle type doughnut
+new Chart(document.getElementById('typeChart'), {
+    type: 'doughnut',
+    data: {
+        labels: Object.keys(typeData).map(k => k.replace('_',' ')),
+        datasets: [{ data: Object.values(typeData), backgroundColor: colors }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+
+// Niche horizontal bar
+const nicheKeys = Object.keys(nicheData);
+new Chart(document.getElementById('nicheChart'), {
+    type: 'bar',
+    data: {
+        labels: nicheKeys.map(k => k.charAt(0).toUpperCase() + k.slice(1)),
+        datasets: [{ label: 'Books', data: nicheKeys.map(k => nicheData[k]), backgroundColor: '#6B7FA8', borderRadius: 4 }]
+    },
+    options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+
+{% if sales_summary and sales_summary.daily_revenue %}
+// Revenue chart
+const revData = {{ sales_summary.daily_revenue | tojson }};
+new Chart(document.getElementById('revenueChart'), {
+    type: 'line',
+    data: {
+        labels: revData.map(d => d.date.slice(5)),
+        datasets: [{ label: 'Revenue ($)', data: revData.map(d => d.revenue), borderColor: '#28a745', backgroundColor: 'rgba(40,167,69,0.15)', fill: true, tension: 0.3 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
+});
+{% endif %}
+
+{% if sales_summary and sales_summary.by_platform %}
+// Platform breakdown
+const platData = {{ sales_summary.by_platform | tojson }};
+new Chart(document.getElementById('platformChart'), {
+    type: 'doughnut',
+    data: {
+        labels: Object.keys(platData).map(k => k.replace('_',' ').replace('amazon kdp','KDP').replace('gumroad','Gumroad').replace('payhip','Payhip')),
+        datasets: [{ data: Object.values(platData).map(v => v.revenue || 0), backgroundColor: ['#28a745','#17a2b8','#ffc107','#dc3545'] }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+{% endif %}
+
+// Refresh sales data
+function refreshSales() {
+    const btn = document.getElementById('refreshSalesBtn');
+    const status = document.getElementById('refreshStatus');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Fetching…';
+    status.textContent = '';
+    fetch('/api/sales/refresh', {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) {
+                status.textContent = 'Fetched ' + (data.count || 0) + ' records. Reloading…';
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                status.textContent = 'Error: ' + (data.error || 'unknown');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Refresh Sales Data';
+            }
+        })
+        .catch(err => {
+            status.textContent = 'Network error';
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Refresh Sales Data';
+        });
+}
+</script>
+{% endblock %}

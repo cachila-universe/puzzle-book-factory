@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-speedometer2 me-2"></i>Dashboard</h2>
+<p class="text-muted mb-4">{{ status.time }}</p>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number">{{ analytics.total_in_review }}</div>
+            <div class="label">In Review Queue</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number">{{ analytics.total_uploaded }}</div>
+            <div class="label">Books Uploaded</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number">{{ analytics.by_niche | length }}</div>
+            <div class="label">Niches Active</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="number">{{ analytics.by_type | length }}</div>
+            <div class="label">Puzzle Types Used</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick actions -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-plus-circle me-2"></i>Quick Generate</h5>
+                <p class="card-text text-muted">Create a new puzzle book with one click.</p>
+                <a href="/generate" class="btn btn-primary">Generate Book</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-inbox me-2"></i>Review Queue</h5>
+                <p class="card-text text-muted">{{ analytics.total_in_review }} book(s) waiting for review.</p>
+                <a href="/review" class="btn btn-outline-warning">Review Books</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-robot me-2"></i>Automation</h5>
+                <p class="card-text text-muted">Run an automated generation and upload cycle.</p>
+                <a href="/automation" class="btn btn-outline-primary">Open Automation</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Last 30 days chart -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Books Generated — Last 30 Days</h5>
+        <canvas id="dailyChart" height="80"></canvas>
+    </div>
+</div>
+
+<!-- Top niches -->
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6 class="card-title">Top Niches</h6>
+                <table class="table table-sm table-dark mb-0">
+                    <tbody>
+                    {% for niche, count in analytics.by_niche.items() %}
+                    {% if loop.index <= 10 %}
+                    <tr><td>{{ niche | title }}</td><td class="text-end">{{ count }}</td></tr>
+                    {% endif %}
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6 class="card-title">By Puzzle Type</h6>
+                <table class="table table-sm table-dark mb-0">
+                    <tbody>
+                    {% for ptype, count in analytics.by_type.items() %}
+                    <tr><td>{{ ptype | replace("_", " ") | title }}</td><td class="text-end">{{ count }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const dailyData = {{ analytics.daily_counts | tojson }};
+new Chart(document.getElementById('dailyChart'), {
+    type: 'bar',
+    data: {
+        labels: dailyData.map(d => d.date.slice(5)),
+        datasets: [{
+            label: 'Books',
+            data: dailyData.map(d => d.count),
+            backgroundColor: '#6B7FA8',
+            borderRadius: 4,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+</script>
+{% endblock %}

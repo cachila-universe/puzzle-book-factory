@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Dashboard{% endblock %} — Puzzle Book Factory</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css" rel="stylesheet">
+        <style>
+            :root {
+                --pbf-navy: #1A2332;
+                --pbf-gold: #F0B429;
+                --pbf-accent: #F0B429;
+                --pbf-bg: #181B22;
+            }
+            body {
+                min-height: 100vh;
+                background: var(--pbf-bg) url('/assets/logo_icon_hires.png') center center/60vw no-repeat fixed;
+                background-blend-mode: overlay;
+            }
+            .sidebar {
+                width: 260px;
+                min-height: 100vh;
+                background: var(--pbf-navy);
+                box-shadow: 2px 0 16px 0 #0008;
+            }
+            .sidebar .brand {
+                padding: 1.2rem 1rem;
+                font-weight: 700;
+                font-size: 1.05rem;
+                color: #fff;
+                border-bottom: 1px solid #2d3240;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 0.4rem;
+                text-align: center;
+            }
+            .sidebar .brand img {
+                max-width: 230px;
+                width: 95%;
+                height: auto;
+                filter: drop-shadow(0 2px 8px #0008);
+            }
+            .sidebar .nav-link {
+                color: #e0e6f0;
+                padding: .7rem 1.2rem;
+                border-radius: .4rem;
+                margin: 2px 8px;
+                font-weight: 500;
+                letter-spacing: 0.01em;
+            }
+            .sidebar .nav-link:hover, .sidebar .nav-link.active {
+                color: var(--pbf-gold);
+                background: #232a3a;
+            }
+            .main-content {
+                flex: 1;
+                padding: 2.5rem 2.5rem 2.5rem 2rem;
+                overflow-y: auto;
+                background: rgba(24,27,34,0.92);
+                min-height: 100vh;
+            }
+            .stat-card {
+                border: 1.5px solid var(--pbf-gold);
+                border-radius: .7rem;
+                padding: 1.5rem;
+                text-align: center;
+                background: #232a3a;
+                box-shadow: 0 2px 16px #0002;
+            }
+            .stat-card .number {
+                font-size: 2.3rem;
+                font-weight: 800;
+                color: var(--pbf-gold);
+                letter-spacing: 0.01em;
+            }
+            .stat-card .label {
+                font-size: .95rem;
+                color: #e0e6f0;
+            }
+            .badge-niche {
+                background: var(--pbf-navy);
+                color: var(--pbf-gold);
+                font-weight: 600;
+            }
+            .table th {
+                font-weight: 700;
+                font-size: .92rem;
+                text-transform: uppercase;
+                color: var(--pbf-gold);
+                background: #232a3a;
+            }
+            .log-panel {
+                font-family: 'SF Mono', 'Fira Code', monospace;
+                font-size: .82rem;
+                background: #111318;
+                border-radius: .5rem;
+                padding: 1rem;
+                max-height: 600px;
+                overflow-y: auto;
+            }
+            .log-panel .line {
+                padding: 1px 0;
+                border-bottom: 1px solid #1a1d23;
+                white-space: pre-wrap;
+                word-break: break-all;
+            }
+            /* Bookmaking accent: gold underline for h2 */
+            h2 {
+                border-bottom: 3px solid var(--pbf-gold);
+                padding-bottom: 0.3em;
+                margin-bottom: 1.2em;
+                letter-spacing: 0.01em;
+            }
+        </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="d-flex">
+        <!-- Sidebar -->
+            <nav class="sidebar d-flex flex-column">
+                <div class="brand">
+                    <img src="/assets/logo_white.png" alt="SharpMind Press Logo"/>
+                </div>
+            <ul class="nav flex-column mt-3">
+                <li class="nav-item">
+                    <a class="nav-link {% if '/review' in request.path %}active{% endif %}" href="/review">
+                        <i class="bi bi-inbox me-2"></i>Review Queue
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/generate' in request.path %}active{% endif %}" href="/generate">
+                        <i class="bi bi-plus-circle me-2"></i>Generate
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/library' in request.path %}active{% endif %}" href="/library">
+                        <i class="bi bi-images me-2"></i>Image Library
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/uploaded' in request.path %}active{% endif %}" href="/uploaded">
+                        <i class="bi bi-cloud-check me-2"></i>Uploaded
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/performance' in request.path %}active{% endif %}" href="/performance">
+                        <i class="bi bi-graph-up-arrow me-2"></i>Performance
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/analytics' in request.path %}active{% endif %}" href="/analytics">
+                        <i class="bi bi-bar-chart me-2"></i>Analytics
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/marketing' in request.path %}active{% endif %}" href="/marketing">
+                        <i class="bi bi-megaphone me-2"></i>Marketing
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/strategy' in request.path %}active{% endif %}" href="/strategy">
+                        <i class="bi bi-lightbulb me-2"></i>Strategy
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/automation' in request.path %}active{% endif %}" href="/automation">
+                        <i class="bi bi-robot me-2"></i>Automation
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/platforms' in request.path %}active{% endif %}" href="/platforms">
+                        <i class="bi bi-plug me-2"></i>Platforms
+                        {# Show a red dot if any enabled platform is not logged in #}
+                        {% set ns = namespace(any_unlogged=false) %}
+                        {% for pname, pcfg in settings.get('automation', {}).get('platforms', {}).items() %}
+                            {% if pcfg.get('enabled') and not platform_sessions.get(pname, {}).get('logged_in', false) %}
+                                {% set ns.any_unlogged = true %}
+                            {% endif %}
+                        {% endfor %}
+                        {% if ns.any_unlogged %}
+                        <span class="badge bg-danger ms-1" style="font-size:.6rem;">!</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/logs' in request.path %}active{% endif %}" href="/logs">
+                        <i class="bi bi-journal-text me-2"></i>Logs
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/settings' in request.path %}active{% endif %}" href="/settings">
+                        <i class="bi bi-gear me-2"></i>Settings
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/diagnostic' in request.path %}active{% endif %}" href="/diagnostic">
+                        <i class="bi bi-heart-pulse me-2"></i>Diagnostic
+                    </a>
+                </li>
+            </ul>
+            <div class="mt-auto p-3 text-muted small">
+                <div id="clock"></div>
+                <div class="mt-1">
+                    <span class="badge {% if automation_mode == 'auto' %}bg-danger{% else %}bg-info{% endif %}">{{ automation_mode | upper }} MODE</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main content -->
+        <main class="main-content">
+                <!-- Global job status bar -->
+                <div id="globalJobBar" class="mb-3" style="display:none;">
+                    <div class="alert alert-info d-flex align-items-center py-2 mb-0" style="background: #1a2a3a; border: 1px solid var(--pbf-gold);">
+                        <span class="spinner-border spinner-border-sm me-2" style="color: var(--pbf-gold);"></span>
+                        <strong id="globalJobText">Jobs running…</strong>
+                        <div id="globalJobList" class="ms-3"></div>
+                        <button id="globalCancelBtn" class="btn btn-sm btn-outline-danger ms-auto" onclick="cancelAllJobs()" title="Cancel running jobs">
+                            <i class="bi bi-x-circle me-1"></i>Cancel
+                        </button>
+                    </div>
+                </div>
+                {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        // Live clock
+        function updateClock() {
+            const el = document.getElementById('clock');
+            if (el) {
+                const now = new Date();
+                el.textContent = now.toLocaleString('en-CA', {timeZone: '{{ settings.get("dashboard", {}).get("timezone", "America/Edmonton") }}', hour12: false});
+            }
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Socket.IO for live updates
+        const socket = io();
+
+        // ── Global job status bar polling ──
+        function updateJobBar(jobs) {
+            const bar = document.getElementById('globalJobBar');
+            const list = document.getElementById('globalJobList');
+            const text = document.getElementById('globalJobText');
+            if (!bar) return;
+            const running = Object.entries(jobs).filter(([,v]) => v.status === 'running');
+            const queued = Object.entries(jobs).filter(([,v]) => v.status === 'queued');
+            if (running.length > 0 || queued.length > 0) {
+                bar.style.display = 'block';
+                let parts = [];
+                if (running.length) parts.push(running.length + ' running');
+                if (queued.length) parts.push(queued.length + ' queued');
+                text.textContent = parts.join(', ') + '…';
+                _runningJobIds = running.concat(queued).map(([id]) => id);
+                list.innerHTML = running.map(([id, v]) =>
+                    '<span class="badge bg-warning text-dark me-1">' + id + '</span>'
+                ).join('') + queued.map(([id, v]) =>
+                    '<span class="badge bg-info text-dark me-1">' + id + ' (queued)</span>'
+                ).join('');
+                const cancelBtn = document.getElementById('globalCancelBtn');
+                if (cancelBtn) { cancelBtn.disabled = false; cancelBtn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Cancel'; }
+            } else {
+                bar.style.display = 'none';
+                _runningJobIds = [];
+            }
+            // Sync generate button state — show queue count but keep enabled
+            const genBtn = document.getElementById('genBtn');
+            const previewBtn = document.getElementById('previewBtn');
+            const quickPreviewBtn = document.getElementById('quickPreviewBtn');
+            if (genBtn) {
+                const total = running.length + queued.length;
+                if (total > 0) {
+                    genBtn.disabled = false;
+                    genBtn.innerHTML = '<i class="bi bi-lightning me-2"></i>Generate (Skip Preview) <span class="badge bg-warning text-dark ms-1">' + total + ' queued</span>';
+                    if (previewBtn) previewBtn.disabled = false;
+                    if (quickPreviewBtn) quickPreviewBtn.disabled = false;
+                } else {
+                    genBtn.disabled = false;
+                    genBtn.innerHTML = '<i class="bi bi-lightning me-2"></i>Generate (Skip Preview)';
+                    if (previewBtn) { previewBtn.disabled = false; }
+                    if (quickPreviewBtn) { quickPreviewBtn.disabled = false; }
+                }
+            }
+        }
+
+        // Poll /api/jobs every 5 seconds
+        function pollJobs() {
+            fetch('/api/jobs').then(r => r.json()).then(updateJobBar).catch(() => {});
+        }
+        pollJobs();
+        setInterval(pollJobs, 5000);
+
+        // ── Job cancellation ──
+        let _runningJobIds = [];
+        function cancelAllJobs() {
+            const btn = document.getElementById('globalCancelBtn');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Cancelling…'; }
+            _runningJobIds.forEach(id => {
+                fetch('/api/jobs/' + id + '/cancel', {method: 'POST'}).catch(() => {});
+            });
+        }
+
+        // ── Socket.IO event handlers ──
+        socket.on('build_cancelled', function(data) {
+            pollJobs();
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-warning position-fixed bottom-0 end-0 m-3';
+            toast.style.zIndex = 9999;
+            toast.innerHTML = '<strong>Job cancelled:</strong> ' + data.job_id;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        });
+        socket.on('build_complete', function(data) {
+            pollJobs();  // refresh bar immediately
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-success position-fixed bottom-0 end-0 m-3';
+            toast.style.zIndex = 9999;
+            toast.innerHTML = '<strong>Build complete!</strong> ' + data.job_id;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        });
+        socket.on('build_failed', function(data) {
+            pollJobs();
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-danger position-fixed bottom-0 end-0 m-3';
+            toast.style.zIndex = 9999;
+            toast.innerHTML = '<strong>Build failed:</strong> ' + data.error;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 8000);
+        });
+        socket.on('upload_complete', function(data) {
+            pollJobs();
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-success position-fixed bottom-0 end-0 m-3';
+            toast.style.zIndex = 9999;
+            toast.innerHTML = '<strong>Upload complete!</strong> ' + data.folder;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        });
+        socket.on('upload_failed', function(data) {
+            pollJobs();
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-danger position-fixed bottom-0 end-0 m-3';
+            toast.style.zIndex = 9999;
+            toast.innerHTML = '<strong>Upload failed:</strong> ' + data.error;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 8000);
+        });
+        socket.on('login_complete', function(data) {
+            pollJobs();
+            // Dismiss the login job so the bar clears
+            if (data.job_id) fetch('/api/jobs/' + data.job_id + '/dismiss', {method: 'POST'}).catch(() => {});
+            // Reload platforms page if we're on it
+            if (window.location.pathname === '/platforms') {
+                setTimeout(() => window.location.reload(), 500);
+            }
+        });
+        socket.on('login_failed', function(data) {
+            pollJobs();
+            if (data.job_id) fetch('/api/jobs/' + data.job_id + '/dismiss', {method: 'POST'}).catch(() => {});
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-danger position-fixed bottom-0 end-0 m-3';
+            toast.style.zIndex = 9999;
+            toast.innerHTML = '<strong>Login failed:</strong> ' + (data.error || 'Browser closed without confirming login');
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 8000);
+            if (window.location.pathname === '/platforms') {
+                setTimeout(() => window.location.reload(), 500);
+            }
+        });
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

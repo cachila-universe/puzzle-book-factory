@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Cover Preview{% endblock %}
+{% block extra_head %}
+<style>
+    .candidate-card { cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border: 3px solid transparent; }
+    .candidate-card:hover { transform: scale(1.03); box-shadow: 0 0 20px rgba(107, 127, 168, 0.4); }
+    .candidate-card.selected { border-color: #6B7FA8; box-shadow: 0 0 25px rgba(107, 127, 168, 0.6); }
+    .variant-card { border: 2px solid #2d3240; border-radius: .6rem; overflow: hidden; transition: transform 0.15s; cursor: pointer; }
+    .variant-card:hover { transform: scale(1.02); box-shadow: 0 0 15px rgba(240, 180, 41, 0.3); }
+    .variant-card img { width: 100%; height: auto; display: block; }
+    .variant-label { font-size: .75rem; padding: .5rem .6rem; background: #1a1d23; }
+    .badge-tier { font-size: .65rem; padding: .2rem .5rem; border-radius: .3rem; color: #fff; display: inline-block; }
+    .waiting-spinner { width: 3rem; height: 3rem; }
+    .section-divider { border-top: 2px solid #F0B429; margin: 2rem 0 1.5rem; padding-top: 1rem; }
+    .colour-swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; vertical-align: middle; margin-right: 4px; }
+    .zoom-cover { max-height: 80vh; width: auto; max-width: 100%; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">
+    <i class="bi bi-eye me-2"></i>Cover Preview
+    <small class="text-muted fs-6">{{ niche | replace('_', ' ') | title }} — {{ gen_mode | replace('_', ' ') | title }}</small>
+</h2>
+
+{% if step == "waiting" %}
+<!-- ── Waiting: SDXL generating candidates in background ── -->
+<div class="text-center py-5" id="waitingArea">
+    <div class="spinner-border text-info waiting-spinner mb-3" role="status"></div>
+    <h4 class="mb-2">Generating Cover Previews</h4>
+    <p class="text-muted" id="waitingStatus">Preparing SDXL pipeline…</p>
+    <div class="progress mx-auto mb-3" style="max-width: 400px; height: 8px;">
+        <div class="progress-bar bg-info" id="waitingProgress" style="width: 0%"></div>
+    </div>
+    <p class="small text-muted">This may take a few minutes. You can stay on this page — it will update automatically.</p>
+    <button type="button" class="btn btn-outline-danger mt-3" id="cancelPreviewBtn" onclick="cancelPreview()">
+        <i class="bi bi-x-circle me-1"></i>Cancel Preview
+    </button>
+</div>
+<!-- Container for dynamically loaded candidates -->
+<div id="candidatesArea" style="display: none;"></div>
+
+{% elif step == "candidates" %}
+<!-- ── Step 1: Choose SDXL Candidate ── -->
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-1"></i>
+    <strong>Step 1:</strong> Choose your preferred cover art. The selected image will be used across all variant covers.
+</div>
+
+<form method="POST" action="/generate/variants" id="candidateForm">
+    <input type="hidden" name="session_id" value="{{ session_id }}">
+    <input type="hidden" name="choice" id="choiceInput" value="0">
+
+    <div class="row g-4 mb-4">
+        {% for uri in candidates %}
+        <div class="col-md-4">
+            <div class="card bg-dark candidate-card {% if loop.index0 == 0 %}selected{% endif %}"
+                 onclick="selectCandidate({{ loop.index0 }}, this)">
+                <img src="{{ uri }}" class="card-img-top" alt="Candidate {{ loop.index }}">
+                <div class="card-body text-center py-2">
+                    <span class="badge bg-secondary">Option {{ loop.index }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-lg" id="variantsBtn">
+            <i class="bi bi-arrow-right me-2"></i>Show All Variants
+        </button>
+        <a href="/generate" class="btn btn-outline-secondary btn-lg">
+            <i class="bi bi-arrow-left me-2"></i>Back
+        </a>
+    </div>
+</form>
+
+{% elif step == "variants" %}
+<!-- ── Step 2: Review All Variant Covers ── -->
+<div class="alert alert-success">
+    <i class="bi bi-check-circle me-1"></i>
+    <strong>Step 2:</strong> Review all variant covers below. These show how the selected art looks across different editions and puzzle types.
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-2">
+        <div class="card bg-dark border-secondary sticky-top" style="top: 1rem;">
+            <div class="card-header small text-center">Selected Art</div>
+            <img src="{{ selected_uri }}" class="card-img-bottom" alt="Selected SDXL art">
+        </div>
+    </div>
+    <div class="col-md-10">
+        {# ── Split variants into: primary type variants vs other types ── #}
+        {% set primary_variants = [] %}
+        {% set type_colours = [] %}
+        {% for v in variants %}
+            {% if v.puzzle_type == puzzle_type %}
+                {% if primary_variants.append(v) %}{% endif %}
+            {% else %}
+                {% if type_colours.append(v) %}{% endif %}
+            {% endif %}
+        {% endfor %}
+
+        {# ── Primary type variants ── #}
+        {% if primary_variants %}
+        <h5 class="mb-3">
+            <i class="bi bi-palette me-2"></i>{{ puzzle_type | replace('_', ' ') | title }} — Variant Styles
+        </h5>
+        <div class="row g-3 mb-3">
+            {% for v in primary_variants %}
+            <div class="col-6 col-md-4 col-xl-3 col-xxl-2">
+                <div class="variant-card" onclick="zoomCover('{{ v.image_uri }}', '{{ v.back_uri }}', '{{ v.badge_label }}')">
+                    <img src="{{ v.image_uri }}" alt="{{ v.badge_label }}">
+                    <div class="variant-label d-flex flex-column gap-1">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                            <span class="badge-tier" style="background: {{ v.tier_color }}">{{ v.badge_label }}</span>
+                        </div>
+                        <small class="text-muted">{{ v.variant_key | replace('_', ' ') | title }}</small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {# ── All puzzle type colours ── #}
+        {% if type_colours %}
+        <div class="section-divider">
+            <h5 class="mb-3">
+                <i class="bi bi-grid-3x3-gap me-2"></i>All Puzzle Type Colours
+            </h5>
+            <p class="text-muted small mb-3">Each puzzle type has a unique tier colour for instant recognition on the bookshelf.</p>
+        </div>
+        <div class="row g-3 mb-3">
+            {# Show the primary type first for reference #}
+            {% for v in variants if v.puzzle_type == puzzle_type and v.variant_key == 'standard' %}
+            <div class="col-6 col-md-4 col-xl-3 col-xxl-2">
+                <div class="variant-card" style="border-color: #F0B429;" onclick="zoomCover('{{ v.image_uri }}', '{{ v.back_uri }}', '{{ v.badge_label }}')">
+                    <img src="{{ v.image_uri }}" alt="{{ v.badge_label }}">
+                    <div class="variant-label d-flex flex-column gap-1">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                            <span class="badge-tier" style="background: {{ v.tier_color }}">{{ v.badge_label }}</span>
+                            <span class="badge bg-warning text-dark" style="font-size:.55rem;">SELECTED</span>
+                        </div>
+                        <small class="text-muted">
+                            <span class="colour-swatch" style="background:{{ v.tier_color }};"></span>{{ v.tier_color }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% for v in type_colours %}
+            <div class="col-6 col-md-4 col-xl-3 col-xxl-2">
+                <div class="variant-card" onclick="zoomCover('{{ v.image_uri }}', '{{ v.back_uri }}', '{{ v.badge_label }}')">
+                    <img src="{{ v.image_uri }}" alt="{{ v.badge_label }}">
+                    <div class="variant-label d-flex flex-column gap-1">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                            <span class="badge-tier" style="background: {{ v.tier_color }}">{{ v.badge_label }}</span>
+                        </div>
+                        <small class="text-muted">
+                            <span class="colour-swatch" style="background:{{ v.tier_color }};"></span>{{ v.tier_color }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    <form method="POST" action="/generate/confirm" id="confirmForm">
+        <input type="hidden" name="session_id" value="{{ session_id }}">
+        <button type="submit" class="btn btn-success btn-lg" id="confirmBtn">
+            <i class="bi bi-check-lg me-2"></i>Approve & Build
+        </button>
+    </form>
+    <a href="/generate" class="btn btn-outline-secondary btn-lg">
+        <i class="bi bi-arrow-left me-2"></i>Start Over
+    </a>
+</div>
+{% endif %}
+
+<!-- Zoom Modal for front + back cover -->
+<div class="modal fade" id="zoomModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary py-2">
+                <h6 class="modal-title" id="zoomLabel"></h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="row g-3 justify-content-center">
+                    <div class="col-auto">
+                        <p class="small text-muted mb-1">Front Cover</p>
+                        <img id="zoomFront" src="" class="zoom-cover rounded" alt="Front">
+                    </div>
+                    <div class="col-auto" id="zoomBackCol">
+                        <p class="small text-muted mb-1">Back Cover</p>
+                        <img id="zoomBack" src="" class="zoom-cover rounded" alt="Back">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function selectCandidate(index, el) {
+    document.getElementById('choiceInput').value = index;
+    document.querySelectorAll('.candidate-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+}
+
+function zoomCover(frontUri, backUri, label) {
+    document.getElementById('zoomLabel').textContent = label;
+    document.getElementById('zoomFront').src = frontUri;
+    const backCol = document.getElementById('zoomBackCol');
+    if (backUri) {
+        document.getElementById('zoomBack').src = backUri;
+        backCol.style.display = '';
+    } else {
+        backCol.style.display = 'none';
+    }
+    new bootstrap.Modal(document.getElementById('zoomModal')).show();
+}
+
+function cancelPreview() {
+    const sid = {{ session_id | tojson if session_id is defined else "''" }};
+    if (!sid) return;
+    fetch('/api/preview-cancel/' + sid, { method: 'POST' });
+    document.getElementById('cancelPreviewBtn').disabled = true;
+}
+
+// ── Async preview polling (waiting step) ──
+{% if step == "waiting" %}
+(function() {
+    const sessionId = {{ session_id | tojson }};
+    const statusEl = document.getElementById('waitingStatus');
+    const progressEl = document.getElementById('waitingProgress');
+    const waitingArea = document.getElementById('waitingArea');
+    const candidatesArea = document.getElementById('candidatesArea');
+
+    function poll() {
+        fetch('/api/preview-status/' + sessionId)
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'generating') {
+                    const pct = data.total > 0 ? Math.round((data.progress / data.total) * 100) : 0;
+                    progressEl.style.width = pct + '%';
+                    if (data.progress > 0) {
+                        statusEl.textContent = 'Generated ' + data.progress + ' of ' + data.total + ' candidates…';
+                    } else {
+                        statusEl.textContent = 'Loading SDXL model & generating candidates…';
+                    }
+                    setTimeout(poll, 2000);
+                } else if (data.status === 'ready') {
+                    progressEl.style.width = '100%';
+                    statusEl.textContent = 'Done! Loading previews…';
+                    // Build candidate selection UI dynamically
+                    showCandidates(data.candidate_uris);
+                } else if (data.status === 'failed') {
+                    waitingArea.innerHTML = '<div class="alert alert-danger">' +
+                        '<i class="bi bi-exclamation-triangle me-2"></i>' +
+                        '<strong>Preview generation failed:</strong> ' + (data.error || 'Unknown error') +
+                        '</div><a href="/generate" class="btn btn-outline-secondary">Go Back</a>';
+                } else if (data.status === 'cancelled') {
+                    waitingArea.innerHTML = '<div class="alert alert-warning">' +
+                        '<i class="bi bi-x-circle me-2"></i><strong>Preview cancelled.</strong>' +
+                        '</div><a href="/generate" class="btn btn-outline-secondary">Go Back</a>';
+                } else {
+                    // not_found or unexpected
+                    waitingArea.innerHTML = '<div class="alert alert-warning">' +
+                        '<i class="bi bi-exclamation-circle me-2"></i>Session expired or not found.' +
+                        '</div><a href="/generate" class="btn btn-outline-secondary">Go Back</a>';
+                }
+            })
+            .catch(() => { setTimeout(poll, 3000); });
+    }
+
+    function showCandidates(uris) {
+        waitingArea.style.display = 'none';
+        let html = '<div class="alert alert-info">' +
+            '<i class="bi bi-info-circle me-1"></i>' +
+            '<strong>Step 1:</strong> Choose your preferred cover art. The selected image will be used across all variant covers.' +
+            '</div>' +
+            '<form method="POST" action="/generate/variants" id="candidateForm">' +
+            '<input type="hidden" name="session_id" value="' + sessionId + '">' +
+            '<input type="hidden" name="choice" id="choiceInput" value="0">' +
+            '<div class="row g-4 mb-4">';
+        uris.forEach((uri, i) => {
+            html += '<div class="col-md-4">' +
+                '<div class="card bg-dark candidate-card ' + (i === 0 ? 'selected' : '') + '"' +
+                ' onclick="selectCandidate(' + i + ', this)">' +
+                '<img src="' + uri + '" class="card-img-top" alt="Candidate ' + (i+1) + '">' +
+                '<div class="card-body text-center py-2">' +
+                '<span class="badge bg-secondary">Option ' + (i+1) + '</span>' +
+                '</div></div></div>';
+        });
+        html += '</div>' +
+            '<div class="d-flex gap-2">' +
+            '<button type="submit" class="btn btn-primary btn-lg" id="variantsBtn">' +
+            '<i class="bi bi-arrow-right me-2"></i>Show All Variants</button>' +
+            '<a href="/generate" class="btn btn-outline-secondary btn-lg">' +
+            '<i class="bi bi-arrow-left me-2"></i>Back</a>' +
+            '</div></form>';
+        candidatesArea.innerHTML = html;
+        candidatesArea.style.display = 'block';
+
+        // Attach loading spinner to new form
+        document.getElementById('candidateForm').addEventListener('submit', function() {
+            const btn = document.getElementById('variantsBtn');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating Variants…'; }
+        });
+    }
+
+    setTimeout(poll, 1500);
+})();
+{% endif %}
+
+// Loading spinners for server-rendered forms
+const candidateForm = document.getElementById('candidateForm');
+if (candidateForm) {
+    candidateForm.addEventListener('submit', function() {
+        const btn = document.getElementById('variantsBtn');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating Variants…'; }
+    });
+}
+const confirmForm = document.getElementById('confirmForm');
+if (confirmForm) {
+    confirmForm.addEventListener('submit', function() {
+        const btn = document.getElementById('confirmBtn');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Building…'; }
+    });
+}
+</script>
+{% endblock %}

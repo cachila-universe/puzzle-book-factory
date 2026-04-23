@@ -1,0 +1,443 @@
+"""Flask dashboard for Puzzle Book Factory.
+
+Run: python -m src.dashboard.app
+Serves on http://localhost:5005
+"""
+
+import datetime
+import json
+import logging
+import os
+import shutil
+import threading
+import traceback
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import pytz
+from flask import Flask, jsonify, redirect, render_template, request, send_from_directory, url_for
+from flask_socketio import SocketIO
+
+from ..orchestrator import Orchestrator
+from ..utils.helpers import get_project_root, load_niches, load_settings
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+LOG_FILE = str(get_project_root() / "data" / "dashboard.log")
+os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+
+_file_handler = logging.FileHandler(LOG_FILE, encoding="utf-8")
+_file_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+_stream_handler = logging.StreamHandler()
+_stream_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+
+logger = logging.getLogger("dashboard")
+logger.setLevel(logging.DEBUG)
+logger.addHandler(_file_handler)
+logger.addHandler(_stream_handler)
+
+# ---------------------------------------------------------------------------
+# App setup
+# ---------------------------------------------------------------------------
+template_dir = str(Path(__file__).parent / "templates")
+static_dir = str(Path(__file__).parent / "static")
+
+app = Flask(__name__, template_folder=template_dir, static_folder=static_dir)
+app.secret_key = os.urandom(32)
+socketio = SocketIO(app, async_mode="threading")
+
+# Settings
+try:
+    SETTINGS = load_settings()
+except Exception:
+    SETTINGS = {}
+
+DASHBOARD_CFG = SETTINGS.get("dashboard", {})
+TIMEZONE = pytz.timezone(DASHBOARD_CFG.get("timezone", "America/Edmonton"))
+OUTPUT_BASE = str(get_project_root() / SETTINGS.get("output", {}).get("base_dir", "output"))
+PUBLISHED_DIR = str(get_project_root() / DASHBOARD_CFG.get("published_dir", "output/published"))
+PUBLISH_LOG = str(get_project_root() / SETTINGS.get("output", {}).get("publish_log", "data/publish_log.json"))
+
+os.makedirs(OUTPUT_BASE, exist_ok=True)
+os.makedirs(PUBLISHED_DIR, exist_ok=True)
+
+AUTO_CFG = SETTINGS.get("automation", {})
+
+
+@app.context_processor
+def inject_settings():
+    """Make settings available to every template."""
+    return {"settings": SETTINGS}
+
+
+# Active build jobs
+_active_jobs: Dict[str, Dict] = {}
+_job_lock = threading.Lock()
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(TIMEZONE)
+
+
+def _load_publish_log() -> Dict[str, Any]:
+    if not os.path.exists(PUBLISH_LOG):
+        return {"publishes": []}
+    with open(PUBLISH_LOG, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return data if isinstance(data, dict) else {"publishes": []}
+
+
+def _get_books(base_dir: str) -> List[Dict[str, Any]]:
+    """Scan a directory for book packages and return metadata."""
+    books: List[Dict[str, Any]] = []
+    base = Path(base_dir)
+    if not base.exists():
+        return books
+    for d in sorted(base.iterdir(), reverse=True):
+        if not d.is_dir():
+            continue
+        book: Dict[str, Any] = {
+            "id": d.name,
+            "path": str(d),
+            "folder": d.name,
+        }
+        # Parse niche and type from folder name: niche_puzzletype_id
+        parts = d.name.split("_")
+        if len(parts) >= 3:
+            book["niche"] = parts[0]
+            book["puzzle_type"] = parts[1]
+            book["book_id"] = "_".join(parts[2:])
+        else:
+            book["niche"] = d.name
+            book["puzzle_type"] = ""
+            book["book_id"] = ""
+
+        # Check for key files
+        book["has_interior"] = (d / "interior.pdf").exists()
+        book["has_cover"] = (d / "cover.pdf").exists()
+
+        # Read metadata if available
+        kdp_dir = d / "kdp_upload_ready"
+        title_file = kdp_dir / "title.txt"
+        if title_file.exists():
+            book["title"] = title_file.read_text(encoding="utf-8").strip()
+        else:
+            book["title"] = d.name.replace("_", " ").title()
+
+        # Build log
+        log_file = kdp_dir / "build_log.json"
+        if log_file.exists():
+            try:
+                with open(log_file, "r", encoding="utf-8") as f:
+                    blog = json.load(f)
+                book["created_at"] = blog.get("started_at", "")
+                book["status"] = blog.get("status", "unknown")
+            except Exception:
+                book["created_at"] = ""
+                book["status"] = "unknown"
+        else:
+            book["created_at"] = ""
+            book["status"] = "unknown"
+
+        books.append(book)
+    return books
+
+
+def _get_log_entries(limit: int = 200) -> List[str]:
+    """Return recent log entries from the dashboard log file."""
+    if not os.path.exists(LOG_FILE):
+        return []
+    with open(LOG_FILE, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+    return lines[-limit:]
+
+
+def _get_analytics() -> Dict[str, Any]:
+    """Compute analytics from the publish log."""
+    log = _load_publish_log()
+    publishes = log.get("publishes", [])
+
+    total = len(publishes)
+    by_niche: Dict[str, int] = {}
+    by_type: Dict[str, int] = {}
+    by_date: Dict[str, int] = {}
+
+    for p in publishes:
+        niche = p.get("niche", "unknown")
+        ptype = p.get("puzzle_type", "unknown")
+        date = p.get("date", "unknown")
+        by_niche[niche] = by_niche.get(niche, 0) + 1
+        by_type[ptype] = by_type.get(ptype, 0) + 1
+        by_date[date] = by_date.get(date, 0) + 1
+
+    # Books in generated vs published
+    generated_books = _get_books(OUTPUT_BASE)
+    published_books = _get_books(PUBLISHED_DIR)
+
+    # Daily counts for last 30 days
+    today = datetime.date.today()
+    daily_counts = []
+    for i in range(29, -1, -1):
+        d = (today - datetime.timedelta(days=i)).isoformat()
+        daily_counts.append({"date": d, "count": by_date.get(d, 0)})
+
+    return {
+        "total_generated": len(generated_books),
+        "total_published": len(published_books),
+        "total_logged": total,
+        "by_niche": dict(sorted(by_niche.items(), key=lambda x: x[1], reverse=True)),
+        "by_type": dict(sorted(by_type.items(), key=lambda x: x[1], reverse=True)),
+        "daily_counts": daily_counts,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
+
+@app.route("/")
+def index():
+    """Dashboard home — overview."""
+    analytics = _get_analytics()
+    now = _now()
+    status = {"time": now.strftime("%Y-%m-%d %H:%M %Z"), "timezone": str(TIMEZONE)}
+    return render_template("index.html", analytics=analytics, status=status, settings=SETTINGS)
+
+
+@app.route("/generate", methods=["GET"])
+def generate_page():
+    """Book generation form."""
+    try:
+        niches_data = load_niches()
+    except Exception:
+        niches_data = {}
+    # Flatten niches into a simple list
+    niche_list = []
+    for category, niche_map in niches_data.items():
+        if isinstance(niche_map, dict):
+            for key, info in niche_map.items():
+                if isinstance(info, dict):
+                    niche_list.append({
+                        "key": key,
+                        "display": info.get("display_name", key.title()),
+                        "category": category,
+                        "recommended": info.get("recommended_puzzles", []),
+                    })
+    return render_template("generate.html", niches=niche_list, settings=SETTINGS)
+
+
+@app.route("/generate", methods=["POST"])
+def generate_book():
+    """Trigger book generation (runs in background thread)."""
+    niche = request.form.get("niche", "").strip()
+    puzzle_type = request.form.get("puzzle_type", "").strip()
+    if not niche or not puzzle_type:
+        return jsonify({"error": "niche and puzzle_type required"}), 400
+
+    job_id = f"{niche}_{puzzle_type}_{datetime.datetime.utcnow().strftime('%H%M%S')}"
+    logger.info(f"Starting build job: {job_id} (niche={niche}, type={puzzle_type})")
+
+    with _job_lock:
+        _active_jobs[job_id] = {"status": "running", "started": _now().isoformat()}
+
+    def _run():
+        try:
+            orch = Orchestrator()
+            output_dir = orch.build_book(niche=niche, puzzle_type=puzzle_type, override_limit=True)
+            logger.info(f"Build complete: {job_id} → {output_dir}")
+            with _job_lock:
+                _active_jobs[job_id] = {"status": "complete", "output": output_dir}
+            socketio.emit("build_complete", {"job_id": job_id, "output": output_dir})
+        except Exception as exc:
+            logger.error(f"Build failed: {job_id} — {exc}\n{traceback.format_exc()}")
+            with _job_lock:
+                _active_jobs[job_id] = {"status": "failed", "error": str(exc)}
+            socketio.emit("build_failed", {"job_id": job_id, "error": str(exc)})
+
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+    return redirect(url_for("books_page"))
+
+
+@app.route("/books")
+def books_page():
+    """List all generated books."""
+    books = _get_books(OUTPUT_BASE)
+    filter_niche = request.args.get("niche", "")
+    filter_type = request.args.get("type", "")
+    sort_by = request.args.get("sort", "date")
+
+    if filter_niche:
+        books = [b for b in books if b.get("niche") == filter_niche]
+    if filter_type:
+        books = [b for b in books if b.get("puzzle_type") == filter_type]
+
+    if sort_by == "niche":
+        books.sort(key=lambda b: b.get("niche", ""))
+    elif sort_by == "type":
+        books.sort(key=lambda b: b.get("puzzle_type", ""))
+    else:
+        books.sort(key=lambda b: b.get("created_at", ""), reverse=True)
+
+    # Get unique values for filter dropdowns
+    all_books = _get_books(OUTPUT_BASE)
+    niches = sorted(set(b.get("niche", "") for b in all_books if b.get("niche")))
+    types = sorted(set(b.get("puzzle_type", "") for b in all_books if b.get("puzzle_type")))
+
+    with _job_lock:
+        jobs = dict(_active_jobs)
+
+    return render_template("books.html", books=books, jobs=jobs,
+                           niches=niches, types=types,
+                           filter_niche=filter_niche, filter_type=filter_type, sort_by=sort_by)
+
+
+@app.route("/published")
+def published_page():
+    """List all published books."""
+    books = _get_books(PUBLISHED_DIR)
+    return render_template("published.html", books=books)
+
+
+@app.route("/publish/<path:book_folder>", methods=["POST"])
+def publish_book(book_folder: str):
+    """Move a book to the published folder."""
+    src = Path(OUTPUT_BASE) / book_folder
+    if not src.exists() or not src.is_dir():
+        return jsonify({"error": "Book not found"}), 404
+
+    dest = Path(PUBLISHED_DIR) / book_folder
+    shutil.move(str(src), str(dest))
+    logger.info(f"Published: {book_folder} → {dest}")
+    return redirect(url_for("published_page"))
+
+
+@app.route("/analytics")
+def analytics_page():
+    """Analytics dashboard."""
+    analytics = _get_analytics()
+    return render_template("analytics.html", analytics=analytics)
+
+
+@app.route("/logs")
+def logs_page():
+    """View detailed logs."""
+    entries = _get_log_entries(500)
+    return render_template("logs.html", entries=entries)
+
+
+@app.route("/automation")
+def automation_page():
+    """Automation settings and controls."""
+    mode = AUTO_CFG.get("mode", "test")
+    platforms = AUTO_CFG.get("platforms", {})
+    return render_template("automation.html", mode=mode, platforms=platforms, settings=SETTINGS)
+
+
+@app.route("/automation/run", methods=["POST"])
+def automation_run():
+    """Trigger an automated generation + upload cycle."""
+    mode = request.form.get("mode", "test")
+    logger.info(f"Automation triggered in {mode} mode")
+
+    job_id = f"auto_{datetime.datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
+
+    with _job_lock:
+        _active_jobs[job_id] = {"status": "running", "mode": mode, "started": _now().isoformat()}
+
+    def _run_automation():
+        from .automation import AutomationEngine
+        try:
+            engine = AutomationEngine(settings=SETTINGS, mode=mode)
+            result = engine.run_cycle()
+            logger.info(f"Automation cycle complete: {result}")
+            with _job_lock:
+                _active_jobs[job_id] = {"status": "complete", "result": result}
+            socketio.emit("automation_complete", {"job_id": job_id, "result": result})
+        except Exception as exc:
+            logger.error(f"Automation failed: {exc}\n{traceback.format_exc()}")
+            with _job_lock:
+                _active_jobs[job_id] = {"status": "failed", "error": str(exc)}
+            socketio.emit("automation_failed", {"job_id": job_id, "error": str(exc)})
+
+    t = threading.Thread(target=_run_automation, daemon=True)
+    t.start()
+    return redirect(url_for("automation_page"))
+
+
+@app.route("/settings")
+def settings_page():
+    """View current settings."""
+    return render_template("settings.html", settings=SETTINGS, timezone=str(TIMEZONE))
+
+
+@app.route("/api/status")
+def api_status():
+    """JSON status endpoint."""
+    analytics = _get_analytics()
+    with _job_lock:
+        jobs = dict(_active_jobs)
+    return jsonify({
+        "time": _now().isoformat(),
+        "timezone": str(TIMEZONE),
+        "analytics": analytics,
+        "active_jobs": jobs,
+    })
+
+
+@app.route("/api/books")
+def api_books():
+    """JSON list of generated books."""
+    return jsonify(_get_books(OUTPUT_BASE))
+
+
+@app.route("/api/published")
+def api_published():
+    """JSON list of published books."""
+    return jsonify(_get_books(PUBLISHED_DIR))
+
+
+@app.route("/api/logs")
+def api_logs():
+    """JSON log entries."""
+    return jsonify(_get_log_entries(200))
+
+
+@app.route("/download/<path:filepath>")
+def download_file(filepath: str):
+    """Download a file from the output directory."""
+    # Ensure the path is within the allowed directories
+    full_path = Path(filepath)
+    output_base = Path(OUTPUT_BASE).resolve()
+    published_base = Path(PUBLISHED_DIR).resolve()
+
+    resolved = full_path.resolve()
+    if not (str(resolved).startswith(str(output_base)) or str(resolved).startswith(str(published_base))):
+        return jsonify({"error": "Access denied"}), 403
+
+    if not full_path.exists():
+        return jsonify({"error": "File not found"}), 404
+
+    return send_from_directory(str(full_path.parent), full_path.name, as_attachment=True)
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+def main():
+    port = DASHBOARD_CFG.get("port", 5005)
+    logger.info(f"Starting Puzzle Book Factory Dashboard on port {port}")
+    logger.info(f"Timezone: {TIMEZONE}")
+    logger.info(f"Output dir: {OUTPUT_BASE}")
+    logger.info(f"Published dir: {PUBLISHED_DIR}")
+    socketio.run(app, host="0.0.0.0", port=port, debug=True, allow_unsafe_werkzeug=True)
+
+
+if __name__ == "__main__":
+    main()

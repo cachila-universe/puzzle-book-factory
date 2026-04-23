@@ -1,0 +1,609 @@
+{% extends "base.html" %}
+{% block title %}Image Library{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-images me-2"></i>Image Library</h2>
+    <div class="d-flex align-items-center gap-3">
+        <span class="text-muted">{{ total_count }} image{{ 's' if total_count != 1 else '' }}</span>
+        <!-- Import image -->
+        <button class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#importModal">
+            <i class="bi bi-upload me-1"></i>Import Image
+        </button>
+        <!-- Generate new image -->
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#generateModal">
+            <i class="bi bi-stars me-1"></i>Generate New
+        </button>
+        <!-- Custom prompt -->
+        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#customPromptModal">
+            <i class="bi bi-chat-text me-1"></i>Custom Prompt
+        </button>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-body py-2">
+        <form method="GET" action="/library" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small mb-0">Niche</label>
+                <select name="niche" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">All niches</option>
+                    {% for n in available_niches %}
+                    <option value="{{ n }}" {% if filter_niche == n %}selected{% endif %}>
+                        {{ n | replace('_', ' ') | title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small mb-0">Style</label>
+                <select name="style" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">All styles</option>
+                    <option value="iconic" {% if filter_style == 'iconic' %}selected{% endif %}>Iconic</option>
+                    <option value="scenic" {% if filter_style == 'scenic' %}selected{% endif %}>Scenic</option>
+                    <option value="scenic_group" {% if filter_style == 'scenic_group' %}selected{% endif %}>Scenic Group</option>
+                    <option value="whimsical" {% if filter_style == 'whimsical' %}selected{% endif %}>Whimsical</option>
+                    <option value="puzzle_art" {% if filter_style == 'puzzle_art' %}selected{% endif %}>Puzzle Art</option>
+                    <option value="puzzle_scene" {% if filter_style == 'puzzle_scene' %}selected{% endif %}>Puzzle Scene</option>
+                    <option value="flat_vector" {% if filter_style == 'flat_vector' %}selected{% endif %}>Flat Vector</option>
+                    <option value="edited" {% if filter_style == 'edited' %}selected{% endif %}>Edited</option>
+                    <option value="custom_prompt" {% if filter_style == 'custom_prompt' %}selected{% endif %}>Custom Prompt</option>
+                    <option value="custom" {% if filter_style == 'custom' %}selected{% endif %}>Custom/Imported</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small mb-0">Sort</label>
+                <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest first</option>
+                    <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest first</option>
+                    <option value="niche" {% if sort_by == 'niche' %}selected{% endif %}>By niche</option>
+                </select>
+            </div>
+            {% if filter_niche or filter_style %}
+            <div class="col-auto">
+                <a href="/library" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle me-1"></i>Clear filters
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+{% if images %}
+<!-- Image grid -->
+<div class="row g-3">
+    {% for img in images %}
+    <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+        <div class="card bg-dark border-secondary h-100 library-card" data-id="{{ img.id }}">
+            <img src="/api/library-image/{{ img.id }}" class="card-img-top" alt="{{ img.niche }}"
+                 style="aspect-ratio: 1; object-fit: cover; cursor: pointer;"
+                 onclick="showDetail('{{ img.id }}')">
+            <div class="card-body p-2">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="badge bg-info">{{ img.niche | replace('_', ' ') | title }}</span>
+                        {% if img.image_style %}
+                        <span class="badge bg-secondary">{{ img.image_style }}</span>
+                        {% endif %}
+                    </div>
+                    <button class="btn btn-outline-danger btn-sm py-0 px-1" title="Delete"
+                            onclick="deleteImage('{{ img.id }}', '{{ img.niche | replace('_', ' ') | title }}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+                <small class="text-muted d-block mt-1">
+                    {{ img.created_at[:10] if img.created_at else 'Unknown' }}
+                    {% if img.source == 'import' %}<i class="bi bi-upload ms-1" title="Imported"></i>{% endif %}
+                </small>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-image display-1 d-block mb-3"></i>
+    <h5>No images in library</h5>
+    <p>Images are automatically saved here when generated via SDXL.<br>
+       You can also import your own images using the button above.</p>
+</div>
+{% endif %}
+
+<!-- Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-image me-2"></i>Image Detail</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-7">
+                        <img id="detailImg" src="" class="img-fluid rounded" alt="Preview">
+                    </div>
+                    <div class="col-md-5">
+                        <dl class="row small">
+                            <dt class="col-4">ID</dt><dd class="col-8" id="detailId"></dd>
+                            <dt class="col-4">Niche</dt><dd class="col-8" id="detailNiche"></dd>
+                            <dt class="col-4">Style</dt><dd class="col-8" id="detailStyle"></dd>
+                            <dt class="col-4">Source</dt><dd class="col-8" id="detailSource"></dd>
+                            <dt class="col-4">Created</dt><dd class="col-8" id="detailDate"></dd>
+                            <dt class="col-4">Prompt</dt><dd class="col-8" id="detailPrompt" style="max-height: 120px; overflow-y: auto;"></dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-info" id="detailEditBtn">
+                    <i class="bi bi-pencil-square me-1"></i>AI Edit
+                </button>
+                <button type="button" class="btn btn-outline-danger" id="detailDeleteBtn">
+                    <i class="bi bi-trash me-1"></i>Delete
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Generate New Image Modal -->
+<div class="modal fade" id="generateModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-stars me-2"></i>Generate New Image</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Niche</label>
+                    <select id="genNiche" class="form-select" required>
+                        <option value="">Select niche…</option>
+                        {% for n in all_niches %}
+                        <option value="{{ n.key }}">{{ n.display }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Puzzle Type <span class="text-muted small">(guides the art prompt)</span></label>
+                    <select id="genPuzzleType" class="form-select">
+                        <option value="word_search">Word Search</option>
+                        <option value="sudoku">Sudoku</option>
+                        <option value="maze">Maze</option>
+                        <option value="crossword">Crossword</option>
+                        <option value="combo">Combo / Mixed</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Image Style</label>
+                    <select id="genStyle" class="form-select">
+                        <option value="iconic">Iconic</option>
+                        <option value="scenic">Scenic</option>
+                        <option value="scenic_group">Scenic Group (multiple people)</option>
+                        <option value="whimsical">Whimsical</option>
+                        <option value="puzzle_art">Puzzle Art</option>
+                        <option value="puzzle_scene">Puzzle Scene (character + puzzle)</option>
+                        <option value="flat_vector">Flat Vector (bold shapes, poster style)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Count</label>
+                    <select id="genCount" class="form-select">
+                        <option value="1" selected>1 image</option>
+                        <option value="2">2 images</option>
+                        <option value="3">3 images</option>
+                    </select>
+                </div>
+                <div id="genStatus" class="alert d-none py-2 small"></div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="genSubmitBtn" onclick="libGenSubmit()">
+                    <i class="bi bi-stars me-1"></i>Generate
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <form method="POST" action="/api/library-import" enctype="multipart/form-data">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="bi bi-upload me-2"></i>Import Image</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Image file (PNG or JPG)</label>
+                        <input type="file" name="image" class="form-control" accept="image/png,image/jpeg" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Niche</label>
+                        <select name="niche" class="form-select" required>
+                            <option value="">Select niche…</option>
+                            {% for n in all_niches %}
+                            <option value="{{ n.key }}">{{ n.display }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <small class="text-muted">
+                        Image will be saved to the library and available for cover generation.
+                        Best results with 1024×1024 images.
+                    </small>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="submit" class="btn btn-info">
+                        <i class="bi bi-upload me-1"></i>Import
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Prompt Modal -->
+<div class="modal fade" id="customPromptModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-chat-text me-2"></i>Generate from Custom Prompt</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Niche <span class="text-muted small">(for library organization)</span></label>
+                    <select id="cpNiche" class="form-select">
+                        <option value="">General / Custom</option>
+                        {% for n in all_niches %}
+                        <option value="{{ n.key }}">{{ n.display }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Your Prompt</label>
+                    <textarea id="cpPrompt" class="form-control" rows="5"
+                        placeholder="Describe the image you want to create…"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Negative Prompt <span class="text-muted small">(optional — things to avoid)</span></label>
+                    <textarea id="cpNegative" class="form-control" rows="2"
+                        placeholder="Leave blank for sensible defaults (text, watermarks, low quality are already excluded)"></textarea>
+                </div>
+
+                <!-- Prompt Guidelines -->
+                <div class="accordion accordion-flush" id="promptGuideAccordion">
+                    <div class="accordion-item bg-dark border-secondary">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed bg-dark text-light py-2 px-3" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#guideCollapse" style="font-size: 0.85rem;">
+                                <i class="bi bi-lightbulb me-2"></i>Prompt Writing Guide &amp; Examples
+                            </button>
+                        </h2>
+                        <div id="guideCollapse" class="accordion-collapse collapse" data-bs-parent="#promptGuideAccordion">
+                            <div class="accordion-body small text-muted py-2 px-3" style="max-height: 280px; overflow-y: auto;">
+                                <p class="mb-2"><strong class="text-light">How it works:</strong> Your prompt is sent directly to SDXL.
+                                   "No text" and quality tokens are auto-added. Describe what you <em>want</em>, not what you don't.</p>
+
+                                <p class="mb-1"><strong class="text-light">Structure:</strong> <code>subject, setting, mood, art style</code></p>
+
+                                <hr class="border-secondary my-2">
+                                <p class="mb-1"><strong class="text-info">Scenic (single person)</strong></p>
+                                <p class="mb-2 fst-italic" style="font-size: 0.8rem;">
+                                   "warm cozy lifestyle illustration, single stylized cartoon character with pale white skin,
+                                   person in blue scrubs sitting at a hospital break room table with an open puzzle book,
+                                   stethoscope draped over their shoulder, coffee mug beside them, soft warm window light,
+                                   Pixar-inspired stylized character design, bold vivid colors, clean cartoon rendering,
+                                   centered composition, professional book cover art"
+                                </p>
+
+                                <p class="mb-1"><strong class="text-info">Scenic Group (multiple people)</strong></p>
+                                <p class="mb-2 fst-italic" style="font-size: 0.8rem;">
+                                   "warm cozy lifestyle illustration, two to three stylized cartoon characters,
+                                   two people in hiking gear sitting on a mountain rock with open puzzle books,
+                                   backpacks beside them, panoramic mountain vista, golden hour light,
+                                   Pixar-inspired stylized character design, bold vivid colors, group scene,
+                                   centered composition, professional book cover art"
+                                </p>
+
+                                <p class="mb-1"><strong class="text-info">Iconic (objects only)</strong></p>
+                                <p class="mb-2 fst-italic" style="font-size: 0.8rem;">
+                                   "lush garden scene with blooming roses, watering can, terracotta pots,
+                                   green foliage, garden trowel, morning sunlight through a trellis,
+                                   flat digital illustration, clean vector lines, bold vibrant colors,
+                                   centered composition, professional book cover art"
+                                </p>
+
+                                <p class="mb-1"><strong class="text-info">Whimsical (cartoon mascot)</strong></p>
+                                <p class="mb-2 fst-italic" style="font-size: 0.8rem;">
+                                   "cute kawaii character, chibi style, adorable cartoon nurse mascot in scrubs,
+                                   holding a giant stethoscope, hearts and stars floating around,
+                                   bold vibrant colors, centered composition, professional book cover art"
+                                </p>
+
+                                <p class="mb-1"><strong class="text-info">Puzzle Art (overhead flat-lay)</strong></p>
+                                <p class="mb-2 fst-italic" style="font-size: 0.8rem;">
+                                   "illustrated overhead birds-eye flat-lay view, hand-drawn top-down desk scene,
+                                   gardening-themed desk with terracotta pots and seed packets, bright green sprouts,
+                                   garden trowel and floral gloves, colorful flower illustrations,
+                                   warm rich pastel textures, bold outlines, professional book cover art"
+                                </p>
+
+                                <p class="mb-1"><strong class="text-info">Puzzle Scene (character + puzzle elements)</strong></p>
+                                <p class="mb-2 fst-italic" style="font-size: 0.8rem;">
+                                   "nurses maze puzzle book cover, cute cartoon nurse in colorful scrubs
+                                   standing at the entrance of a large colorful illustrated maze,
+                                   modern flat digital illustration, bold vivid colors,
+                                   Pixar-inspired character design, professional book cover art"
+                                </p>
+
+                                <hr class="border-secondary my-2">
+                                <p class="mb-1"><strong class="text-light">Tips:</strong></p>
+                                <ul class="mb-0 ps-3" style="font-size: 0.8rem;">
+                                    <li>Be specific about <strong>art style</strong> (flat illustration, Pixar-like cartoon, hand-drawn, vector)</li>
+                                    <li>Mention <strong>lighting</strong> (warm, golden hour, soft, bright)</li>
+                                    <li>Mention <strong>composition</strong> (centered, balanced, overhead view)</li>
+                                    <li>End with "professional book cover art" for best results</li>
+                                    <li>For people: specify skin tone, clothing, pose — SDXL needs explicit direction</li>
+                                    <li>CLIP truncates at ~77 tokens — put the most important words first</li>
+                                    <li>Use the negative prompt to exclude specific unwanted elements</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="cpStatus" class="alert d-none py-2 small mt-3"></div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="cpSubmitBtn" onclick="customPromptSubmit()">
+                    <i class="bi bi-stars me-1"></i>Generate
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Edit Modal (continued) -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>AI Edit Image</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-5 text-center">
+                        <img id="editPreviewImg" src="" class="img-fluid rounded border border-secondary" alt="Source"
+                             style="max-height: 300px;">
+                        <small class="text-muted d-block mt-1">Original image</small>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="mb-3">
+                            <label class="form-label">What would you like to change?</label>
+                            <textarea id="editInstruction" class="form-control" rows="4"
+                                placeholder="Describe the changes you want, e.g.:&#10;• Remove the coffee mug and add a tea cup&#10;• Make the background a sunset instead of morning&#10;• Change the person's outfit to a red sweater&#10;• Add more flowers in the garden&#10;• Make the lighting warmer and more golden"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Edit Strength
+                                <span class="text-muted small">(<span id="strengthLabel">0.35</span>)</span>
+                            </label>
+                            <input type="range" class="form-range" id="editStrength" min="0.15" max="0.75" step="0.05" value="0.35"
+                                   oninput="document.getElementById('strengthLabel').textContent = this.value">
+                            <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+                                <span>Subtle (keeps more)</span>
+                                <span>Strong (changes more)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="editStatus" class="alert d-none py-2 small"></div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-info" id="editSubmitBtn" onclick="editSubmit()">
+                    <i class="bi bi-pencil-square me-1"></i>Apply Edit
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const imageData = {{ images_json | safe }};
+
+function showDetail(id) {
+    const img = imageData.find(i => i.id === id);
+    if (!img) return;
+    document.getElementById('detailImg').src = '/api/library-image/' + id;
+    document.getElementById('detailId').textContent = id;
+    document.getElementById('detailNiche').textContent = (img.niche || '').replace(/_/g, ' ');
+    document.getElementById('detailStyle').textContent = img.image_style || 'unknown';
+    document.getElementById('detailSource').textContent = img.source || 'sdxl';
+    document.getElementById('detailDate').textContent = (img.created_at || '').slice(0, 19).replace('T', ' ');
+    document.getElementById('detailPrompt').textContent = img.prompt || '(no prompt recorded)';
+    document.getElementById('detailDeleteBtn').onclick = function() {
+        deleteImage(id, img.niche);
+    };
+    document.getElementById('detailEditBtn').onclick = function() {
+        openEditModal(id, img);
+    };
+    new bootstrap.Modal(document.getElementById('detailModal')).show();
+}
+
+function deleteImage(id, nicheLabel) {
+    if (!confirm('Delete this ' + nicheLabel + ' image? This cannot be undone.')) return;
+    fetch('/api/library-delete/' + id, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) {
+                // Remove the card from the grid
+                const card = document.querySelector(`.library-card[data-id="${id}"]`);
+                if (card) card.closest('.col-6').remove();
+                // Close detail modal if open
+                const modal = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
+                if (modal) modal.hide();
+            } else {
+                alert('Failed to delete: ' + (data.error || 'unknown error'));
+            }
+        });
+}
+
+// ── Image Generation ──────────────────────────────────────────────────
+function libGenSetStatus(msg, type) {
+    var el = document.getElementById('genStatus');
+    if (!el) return;
+    el.className = 'alert alert-' + (type || 'info') + ' py-2 small';
+    el.innerHTML = msg;
+}
+
+function libGenSubmit() {
+    var niche = document.getElementById('genNiche').value.trim();
+    if (!niche) { libGenSetStatus('Please select a niche first.', 'warning'); return; }
+    var puzzleType = document.getElementById('genPuzzleType').value;
+    var style      = document.getElementById('genStyle').value;
+    var count      = parseInt(document.getElementById('genCount').value);
+
+    var btn = document.getElementById('genSubmitBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Generating…'; }
+    libGenSetStatus('<span class="spinner-border spinner-border-sm me-1"></span> Submitting job…', 'info');
+
+    fetch('/api/library-generate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ niche: niche, puzzle_type: puzzleType, image_style: style, count: count }),
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) {
+            libGenSetStatus('<i class="bi bi-x-circle me-1"></i>' + d.error, 'danger');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate'; }
+            return;
+        }
+        libGenSetStatus('<span class="spinner-border spinner-border-sm me-1"></span> Job ' + d.job_id + ' running — generating SDXL art…', 'info');
+        libGenPoll(d.job_id, btn);
+    })
+    .catch(err => {
+        libGenSetStatus('<i class="bi bi-x-circle me-1"></i>Request failed: ' + err, 'danger');
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate'; }
+    });
+}
+
+function libGenPoll(jobId, btn) {
+    var interval = setInterval(function() {
+        fetch('/api/jobs')
+            .then(r => r.json())
+            .then(d => {
+                var jobs = d.jobs || d;
+                var job = Array.isArray(jobs) ? jobs.find(j => j.job_id === jobId) : jobs[jobId];
+                if (!job) return;
+                if (job.status === 'complete') {
+                    clearInterval(interval);
+                    var n = job.count || 1;
+                    libGenSetStatus('<i class="bi bi-check-circle me-1"></i>' + n + ' image' + (n !== 1 ? 's' : '') + ' generated! Reloading…', 'success');
+                    setTimeout(function() { location.reload(); }, 1500);
+                } else if (job.status === 'failed') {
+                    clearInterval(interval);
+                    libGenSetStatus('<i class="bi bi-x-circle me-1"></i>Failed: ' + (job.error || 'Unknown error'), 'danger');
+                    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate'; }
+                }
+            })
+            .catch(() => {});
+    }, 3000);
+}
+
+// ── AI Image Editing ──────────────────────────────────────────────────
+var _editImageId = null;
+
+function openEditModal(id, img) {
+    _editImageId = id;
+    document.getElementById('editPreviewImg').src = '/api/library-image/' + id;
+    document.getElementById('editInstruction').value = '';
+    document.getElementById('editStrength').value = 0.55;
+    document.getElementById('strengthLabel').textContent = '0.55';
+    var statusEl = document.getElementById('editStatus');
+    statusEl.className = 'alert d-none py-2 small';
+    statusEl.innerHTML = '';
+    var btn = document.getElementById('editSubmitBtn');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-pencil-square me-1"></i>Apply Edit';
+
+    // Close detail modal, open edit modal
+    var detailModal = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
+    if (detailModal) detailModal.hide();
+    setTimeout(function() {
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }, 300);
+}
+
+function editSetStatus(msg, type) {
+    var el = document.getElementById('editStatus');
+    if (!el) return;
+    el.className = 'alert alert-' + (type || 'info') + ' py-2 small';
+    el.innerHTML = msg;
+}
+
+function editSubmit() {
+    var instruction = (document.getElementById('editInstruction').value || '').trim();
+    if (!instruction) { editSetStatus('Please describe what you want to change.', 'warning'); return; }
+    if (!_editImageId) { editSetStatus('No source image selected.', 'danger'); return; }
+    var strength = parseFloat(document.getElementById('editStrength').value);
+
+    var btn = document.getElementById('editSubmitBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Editing…'; }
+    editSetStatus('<span class="spinner-border spinner-border-sm me-1"></span> Submitting edit job…', 'info');
+
+    fetch('/api/library-edit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ image_id: _editImageId, instruction: instruction, strength: strength }),
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) {
+            editSetStatus('<i class="bi bi-x-circle me-1"></i>' + d.error, 'danger');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-pencil-square me-1"></i>Apply Edit'; }
+            return;
+        }
+        editSetStatus('<span class="spinner-border spinner-border-sm me-1"></span> Job ' + d.job_id + ' running — applying AI edits…', 'info');
+        editPoll(d.job_id, btn);
+    })
+    .catch(err => {
+        editSetStatus('<i class="bi bi-x-circle me-1"></i>Request failed: ' + err, 'danger');
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-pencil-square me-1"></i>Apply Edit'; }
+    });
+}
+
+function editPoll(jobId, btn) {
+    var interval = setInterval(function() {
+        fetch('/api/jobs')
+            .then(r => r.json())
+            .then(d => {
+                var jobs = d.jobs || d;
+                var job = Array.isArray(jobs) ? jobs.find(j => j.job_id === jobId) : jobs[jobId];
+                if (!job) return;
+                if (job.status === 'complete') {
+                    clearInterval(interval);
+                    editSetStatus('<i class="bi bi-check-circle me-1"></i>Edit complete! Reloading…', 'success');
+                    setTimeout(function() { location.reload(); }, 1500);
+                } else if (job.status === 'failed') {
+                    clearInterval(interval);
+                    editSetStatus('<i class="bi bi-x-circle me-1"></i>Failed: ' + (job.error || 'Unknown error'), 'danger');
+                    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-pencil-square me-1"></i>Apply Edit'; }
+                }
+            })
+            .catch(() => {});
+    }, 3000);
+}
+</script>
+{% endblock %}

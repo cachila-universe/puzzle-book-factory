@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}Marketing{% endblock %}
+{% block extra_head %}
+<style>
+    .platform-icon { font-size: 1.3rem; }
+    .calendar-row { border-bottom: 1px solid #2d3240; padding: .4rem 0; }
+    .calendar-row:last-child { border-bottom: none; }
+    .pin-preview { max-width: 180px; border-radius: .4rem; border: 1px solid #2d3240; }
+    .board-card { background: #1a1d28; border: 1px solid #2d3240; border-radius: .4rem; padding: .8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-megaphone me-2"></i>Marketing — Free Organic Channels</h2>
+<p class="text-muted mb-4">Drive traffic to your puzzle books using free platforms. Focus on Pinterest for highest ROI.</p>
+
+<!-- Platform overview cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card" style="border-color: #E60023;">
+            <div class="platform-icon mb-2">📌</div>
+            <div class="number" style="color: #E60023; font-size: 1.5rem;">Pinterest</div>
+            <div class="label">Best for puzzle books — visual discovery engine</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-color: #E1306C;">
+            <div class="platform-icon mb-2">📷</div>
+            <div class="number" style="color: #E1306C; font-size: 1.5rem;">Instagram</div>
+            <div class="label">Cover reveals, puzzle samples, stories</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-color: #4267B2;">
+            <div class="platform-icon mb-2">👥</div>
+            <div class="number" style="color: #4267B2; font-size: 1.5rem;">Facebook</div>
+            <div class="label">Niche groups, community engagement</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-color: #FF4500;">
+            <div class="platform-icon mb-2">💬</div>
+            <div class="number" style="color: #FF4500; font-size: 1.5rem;">Reddit</div>
+            <div class="label">r/puzzles, niche subreddits</div>
+        </div>
+    </div>
+</div>
+
+<!-- Pinterest Pin Generator -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-header"><strong><i class="bi bi-image me-2"></i>Pinterest Pin Generator</strong></div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">Generate tall (1000×1500) pin images from your book covers for Pinterest. Also provides SEO-optimized descriptions.</p>
+
+        <form id="pinForm" onsubmit="generatePin(event)">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Select Book</label>
+                    <select class="form-select bg-dark text-light" name="book_folder" required>
+                        <option value="">Choose a book…</option>
+                        {% for book in books %}
+                        <option value="{{ book.folder }}">{{ book.title or book.folder }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Call to Action</label>
+                    <input type="text" class="form-control bg-dark text-light" name="cta" value="Available Now on Amazon" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="submit" class="btn btn-primary d-block" id="pinGenBtn">
+                        <i class="bi bi-image me-1"></i>Generate Pin
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <div id="pinResult" class="mt-3" style="display:none;">
+            <div class="row">
+                <div class="col-md-4">
+                    <img id="pinImage" class="pin-preview" alt="Generated pin" />
+                </div>
+                <div class="col-md-8">
+                    <h6>Pin Description (copy & paste to Pinterest)</h6>
+                    <textarea id="pinDescription" class="form-control bg-dark text-light" rows="6" readonly></textarea>
+                    <button class="btn btn-outline-secondary btn-sm mt-2" onclick="copyDescription()">
+                        <i class="bi bi-clipboard me-1"></i>Copy Description
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch generate all pins -->
+        <hr class="border-secondary mt-4">
+        <div class="d-flex align-items-center">
+            <button class="btn btn-outline-warning btn-sm" onclick="batchPins()">
+                <i class="bi bi-collection me-1"></i>Generate All Pins
+            </button>
+            <span class="text-muted ms-2 small" id="batchStatus"></span>
+        </div>
+    </div>
+</div>
+
+<!-- Social Media Captions Generator -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-header"><strong><i class="bi bi-chat-text me-2"></i>Social Media Captions</strong></div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">Auto-generated captions for each platform — optimized for engagement and SEO.</p>
+
+        <form id="captionForm" onsubmit="generateCaptions(event)">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <select class="form-select bg-dark text-light" name="book_folder" required>
+                        <option value="">Choose a book…</option>
+                        {% for book in books %}
+                        <option value="{{ book.folder }}">{{ book.title or book.folder }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-chat-text me-1"></i>Generate Captions
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <div id="captionResult" class="mt-3" style="display:none;">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <h6>📌 Pinterest</h6>
+                    <textarea id="captionPinterest" class="form-control bg-dark text-light" rows="5" readonly></textarea>
+                </div>
+                <div class="col-md-6">
+                    <h6>📷 Instagram</h6>
+                    <textarea id="captionInstagram" class="form-control bg-dark text-light" rows="5" readonly></textarea>
+                </div>
+                <div class="col-md-6">
+                    <h6>👥 Facebook</h6>
+                    <textarea id="captionFacebook" class="form-control bg-dark text-light" rows="5" readonly></textarea>
+                </div>
+                <div class="col-md-6">
+                    <h6>💬 Reddit</h6>
+                    <textarea id="captionReddit" class="form-control bg-dark text-light" rows="5" readonly></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pinterest Board Suggestions -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-header"><strong><i class="bi bi-kanban me-2"></i>Pinterest Board Setup Guide</strong></div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">Create these boards on your Pinterest Business account for maximum SEO reach.</p>
+        <div class="row g-3">
+            {% for board in boards %}
+            <div class="col-md-4">
+                <div class="board-card">
+                    <h6 class="mb-1">{{ board.name }}</h6>
+                    <p class="text-muted small mb-0">{{ board.description }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 4-Week Marketing Calendar -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-header"><strong><i class="bi bi-calendar-week me-2"></i>4-Week Marketing Calendar</strong></div>
+    <div class="card-body">
+        <p class="text-muted small mb-3">Follow this calendar for consistent free marketing. Each day has a specific platform and action.</p>
+
+        {% set current_week = namespace(val=0) %}
+        {% for entry in calendar %}
+            {% if entry.week != current_week.val %}
+                {% set current_week.val = entry.week %}
+                <h6 class="mt-3 mb-2" style="color: var(--pbf-gold);">Week {{ entry.week }}</h6>
+            {% endif %}
+            <div class="calendar-row d-flex align-items-center">
+                <div style="width: 90px;" class="text-muted small">{{ entry.day_name[:3] }} {{ entry.date[5:] }}</div>
+                <div style="width: 100px;">
+                    {% if entry.platform == 'pinterest' %}
+                        <span class="badge" style="background: #E60023;">Pinterest</span>
+                    {% elif entry.platform == 'instagram' %}
+                        <span class="badge" style="background: #E1306C;">Instagram</span>
+                    {% elif entry.platform == 'facebook' %}
+                        <span class="badge" style="background: #4267B2;">Facebook</span>
+                    {% elif entry.platform == 'reddit' %}
+                        <span class="badge" style="background: #FF4500;">Reddit</span>
+                    {% else %}
+                        <span class="badge bg-secondary">{{ entry.platform | title }}</span>
+                    {% endif %}
+                </div>
+                <div style="width: 160px;" class="fw-bold small">{{ entry.action }}</div>
+                <div class="text-muted small flex-fill">{{ entry.detail }}</div>
+                <div><span class="badge badge-niche ms-2">{{ entry.niche_focus | replace("_"," ") | title }}</span></div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Marketing Tips -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-header"><strong><i class="bi bi-lightbulb me-2"></i>Free Marketing Playbook</strong></div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <h6 style="color: #E60023;">Pinterest Strategy</h6>
+                <ul class="small">
+                    <li><strong>Business Account:</strong> Switch to Pinterest Business (free) for analytics</li>
+                    <li><strong>Rich Pins:</strong> Enable for Amazon links — shows price + availability</li>
+                    <li><strong>Post 3–5 pins daily</strong> across different boards</li>
+                    <li><strong>Use tall images</strong> (2:3 ratio) — they get 60% more saves</li>
+                    <li><strong>SEO descriptions:</strong> Use the generated descriptions with hashtags</li>
+                    <li><strong>Board names matter:</strong> Use keyword-rich board names (this page suggests them)</li>
+                    <li><strong>Pin at peak times:</strong> 8–11 PM and 2–4 PM get highest engagement</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6 style="color: #17a2b8;">General Tips</h6>
+                <ul class="small">
+                    <li><strong>Consistency > volume:</strong> Post something daily rather than 10 posts once a week</li>
+                    <li><strong>Show puzzle samples:</strong> Share a single page from your book (drives curiosity)</li>
+                    <li><strong>Engage authentically:</strong> Reply to comments, join niche conversations</li>
+                    <li><strong>Cross-promote:</strong> Your Pinterest pin → share on Instagram stories</li>
+                    <li><strong>Track what works:</strong> Pinterest Analytics shows which pins drive clicks</li>
+                    <li><strong>Amazon Author Page:</strong> Set up your author page with bio + all books</li>
+                    <li><strong>Keywords everywhere:</strong> Use puzzle-related keywords in all profiles</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function generatePin(e) {
+    e.preventDefault();
+    const form = e.target;
+    const btn = document.getElementById('pinGenBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
+
+    const data = new FormData(form);
+    fetch('/api/marketing/pin', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            book_folder: data.get('book_folder'),
+            cta: data.get('cta'),
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok) {
+            document.getElementById('pinImage').src = res.pin_url;
+            document.getElementById('pinDescription').value = res.description;
+            document.getElementById('pinResult').style.display = 'block';
+        } else {
+            alert('Error: ' + (res.error || 'unknown'));
+        }
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-image me-1"></i>Generate Pin';
+    })
+    .catch(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-image me-1"></i>Generate Pin';
+    });
+}
+
+function generateCaptions(e) {
+    e.preventDefault();
+    const form = e.target;
+    const data = new FormData(form);
+    fetch('/api/marketing/captions', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ book_folder: data.get('book_folder') })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok) {
+            document.getElementById('captionPinterest').value = res.captions.pinterest || '';
+            document.getElementById('captionInstagram').value = res.captions.instagram || '';
+            document.getElementById('captionFacebook').value = res.captions.facebook || '';
+            document.getElementById('captionReddit').value = res.captions.reddit || '';
+            document.getElementById('captionResult').style.display = 'block';
+        }
+    });
+}
+
+function batchPins() {
+    const btn = event.target;
+    btn.disabled = true;
+    document.getElementById('batchStatus').textContent = 'Generating pins for all uploaded books…';
+    fetch('/api/marketing/pin/batch', {method: 'POST'})
+        .then(r => r.json())
+        .then(res => {
+            document.getElementById('batchStatus').textContent = 'Generated ' + (res.count || 0) + ' pins → output/pins/';
+            btn.disabled = false;
+        })
+        .catch(() => {
+            document.getElementById('batchStatus').textContent = 'Error generating pins';
+            btn.disabled = false;
+        });
+}
+
+function copyDescription() {
+    const ta = document.getElementById('pinDescription');
+    ta.select();
+    document.execCommand('copy');
+    const btn = event.target.closest('button');
+    btn.innerHTML = '<i class="bi bi-check me-1"></i>Copied!';
+    setTimeout(() => btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy Description', 2000);
+}
+</script>
+{% endblock %}

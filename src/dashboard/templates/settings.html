@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-gear me-2"></i>Settings</h2>
+<p class="text-muted">Current configuration loaded from <code>config/settings.yaml</code>. Edit the file to change settings, then restart the dashboard.</p>
+
+<div class="row g-4">
+    {% for section, values in settings.items() %}
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header"><strong>{{ section | replace("_", " ") | title }}</strong></div>
+            <div class="card-body">
+                {% if values is mapping %}
+                <table class="table table-sm table-dark mb-0">
+                    <tbody>
+                    {% for key, val in values.items() %}
+                    <tr>
+                        <td class="text-muted">{{ key }}</td>
+                        <td>
+                            {% if val is mapping %}
+                            <pre class="mb-0 small">{{ val | tojson(indent=2) }}</pre>
+                            {% elif val is iterable and val is not string %}
+                            {{ val | join(", ") }}
+                            {% else %}
+                            {{ val }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <code>{{ values }}</code>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="mt-4">
+    <p class="text-muted small"><strong>Timezone:</strong> {{ timezone }}</p>
+</div>
+{% endblock %}

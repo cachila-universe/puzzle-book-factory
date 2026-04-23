@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+{% block title %}Uploaded Books{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="mb-0"><i class="bi bi-cloud-check me-2"></i>Uploaded Books</h2>
+    {% if missing_asin > 0 %}
+    <button id="syncAsinBtn" class="btn btn-warning" onclick="syncAsins()">
+        <i class="bi bi-upc-scan me-1"></i> Sync ASINs
+        <span class="badge bg-dark ms-1">{{ missing_asin }} missing</span>
+    </button>
+    {% else %}
+    <span class="text-success small"><i class="bi bi-check-circle me-1"></i>All ASINs recorded</span>
+    {% endif %}
+</div>
+
+<!-- ASIN status summary bar -->
+<div class="d-flex gap-3 mb-4 text-sm">
+    <span class="text-muted"><i class="bi bi-collection me-1"></i>{{ total }} total</span>
+    <span class="text-success"><i class="bi bi-check-circle me-1"></i>{{ with_asin }} with ASIN</span>
+    {% if missing_asin > 0 %}
+    <span class="text-warning"><i class="bi bi-exclamation-circle me-1"></i>{{ missing_asin }} without ASIN</span>
+    {% endif %}
+</div>
+
+<!-- Sync progress alert (hidden until job starts) -->
+<div id="syncAlert" class="alert alert-info d-none mb-3" role="alert">
+    <span class="spinner-border spinner-border-sm me-2"></span>
+    <strong id="syncAlertText">Opening KDP Bookshelf…</strong>
+    <span class="text-muted ms-2 small">A browser window will open. Do not close it until finished.</span>
+</div>
+
+<div id="syncResultAlert" class="d-none mb-3"></div>
+
+{% if books %}
+<div class="table-responsive">
+    <table class="table table-dark table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Niche</th>
+                <th>Type</th>
+                <th>Price</th>
+                <th>ASIN</th>
+                <th>Files</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for book in books %}
+            <tr id="row-{{ book.book_id }}">
+                <td>
+                    <a href="/book/{{ book.folder }}" class="text-decoration-none">{{ book.title }}</a>
+                </td>
+                <td><span class="badge badge-niche">{{ book.niche | title }}</span></td>
+                <td>{{ book.puzzle_type | replace("_"," ") | title }}</td>
+                <td>${{ book.price }}</td>
+                <td class="asin-cell" data-book-id="{{ book.book_id }}">
+                    {% if book.asin %}
+                        <a href="https://www.amazon.com/dp/{{ book.asin }}"
+                           target="_blank"
+                           class="text-success font-monospace small text-decoration-none"
+                           title="View on Amazon">
+                            <i class="bi bi-check-circle-fill me-1"></i>{{ book.asin }}
+                        </a>
+                    {% else %}
+                        <span class="text-warning small" title="Run Sync ASINs to fetch">
+                            <i class="bi bi-exclamation-circle me-1"></i><em>Missing</em>
+                        </span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if book.has_interior %}<i class="bi bi-file-pdf text-danger me-1" title="Interior PDF"></i>{% endif %}
+                    {% if book.has_cover %}<i class="bi bi-image text-info me-1" title="Cover PDF"></i>{% endif %}
+                </td>
+                <td class="small text-muted">{{ book.created_at[:16] if book.created_at else '—' }}</td>
+                <td>
+                    <div class="d-flex gap-1">
+                    <a href="/book/{{ book.folder }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-eye"></i> View
+                    </a>
+                    <button class="btn btn-sm btn-outline-secondary sync-one-btn"
+                            data-book-id="{{ book.book_id }}"
+                            title="Sync ASIN for this book"
+                            onclick="syncOneAsin(this, '{{ book.book_id }}')">
+                        <i class="bi bi-upc-scan"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-warning"
+                            title="Move back to Review Queue for re-upload"
+                            onclick="moveToReview('{{ book.folder }}', '{{ book.book_id }}')">
+                        <i class="bi bi-arrow-left-circle"></i>
+                    </button>
+                    </div>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="text-muted small mt-2">Total: {{ books | length }} book(s) uploaded</div>
+
+{% else %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-cloud-check" style="font-size: 3rem;"></i>
+    <p class="mt-3">No books uploaded yet. Review and upload books from the <a href="/review">Review Queue</a>.</p>
+</div>
+{% endif %}
+
+<!-- ASIN sync method picker modal -->
+<div class="modal fade" id="asinMethodModal" tabindex="-1" aria-labelledby="asinMethodModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content bg-dark text-light border-secondary">
+      <div class="modal-header border-secondary">
+        <h6 class="modal-title" id="asinMethodModalLabel"><i class="bi bi-upc-scan me-2"></i>Sync ASIN</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">How would you like to set the ASIN for this book?</p>
+        <div class="d-grid gap-2">
+          <button class="btn btn-outline-info" id="asinAutoBtn"
+                  onclick="_startAutoSync()">
+            <i class="bi bi-robot me-2"></i>Auto — scrape KDP Bookshelf
+          </button>
+          <button class="btn btn-outline-success"
+                  onclick="_showManualAsinForm()">
+            <i class="bi bi-pencil me-2"></i>Manual — enter ASIN myself
+          </button>
+        </div>
+        <!-- manual entry form, hidden initially -->
+        <div id="manualAsinForm" class="d-none mt-3">
+          <label class="form-label small text-muted">ASIN (10 characters, e.g. B0CXXXXXX)</label>
+          <div class="input-group">
+            <input type="text" id="manualAsinInput" class="form-control bg-dark text-light border-secondary font-monospace"
+                   maxlength="10" placeholder="B0C..." style="text-transform:uppercase;letter-spacing:.1em;">
+            <button class="btn btn-success" onclick="_saveManualAsin()">Save</button>
+          </div>
+          <div id="manualAsinError" class="text-danger small mt-1 d-none"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Bulk ASIN sync ────────────────────────────────────────────────────
+let _bulkSyncPoller = null;
+
+function syncAsins() {
+    const btn = document.getElementById('syncAsinBtn');
+    const alert = document.getElementById('syncAlert');
+    const resultAlert = document.getElementById('syncResultAlert');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Syncing…';
+    alert.classList.remove('d-none');
+    resultAlert.classList.add('d-none');
+
+    fetch('/api/sync-asins', {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            if (!data.ok) {
+                showSyncError(data.error || 'Failed to start sync job.');
+                resetBtn();
+                return;
+            }
+            document.getElementById('syncAlertText').textContent =
+                'KDP Bookshelf is open — matching your books to ASINs…';
+
+            // Poll /api/jobs as a reliable fallback — socket is fast path only.
+            const jobId = data.job_id;
+            let polls = 0;
+            if (_bulkSyncPoller) clearInterval(_bulkSyncPoller);
+            _bulkSyncPoller = setInterval(function() {
+                if (++polls > 120) { // 6-minute safety timeout
+                    clearInterval(_bulkSyncPoller);
+                    _bulkSyncPoller = null;
+                    resetBtn();
+                    showSyncError('Sync timed out — check the browser window.');
+                    return;
+                }
+                fetch('/api/jobs')
+                    .then(r => r.json())
+                    .then(function(jobs) {
+                        const job = jobs[jobId];
+                        if (!job || job.status === 'running') return;
+                        clearInterval(_bulkSyncPoller);
+                        _bulkSyncPoller = null;
+                        document.getElementById('syncAlert').classList.add('d-none');
+                        resetBtn();
+                        const el = document.getElementById('syncResultAlert');
+                        if (job.status === 'complete') {
+                            if ((job.updated || 0) > 0) {
+                                el.className = 'alert alert-success';
+                                el.innerHTML = '<i class="bi bi-check-circle me-2"></i><strong>' +
+                                    job.updated + ' ASIN(s) synced.</strong> Refreshing…';
+                                el.classList.remove('d-none');
+                                setTimeout(() => location.reload(), 2000);
+                            } else {
+                                el.className = 'alert alert-info';
+                                el.innerHTML = '<i class="bi bi-info-circle me-2"></i>' +
+                                    (job.message || 'No new ASINs found.');
+                                el.classList.remove('d-none');
+                            }
+                        } else {
+                            showSyncError(job.error || 'Unknown error during ASIN sync.');
+                        }
+                    })
+                    .catch(function() {});
+            }, 3000);
+        })
+        .catch(err => {
+            showSyncError('Network error: ' + err);
+            resetBtn();
+        });
+}
+
+function resetBtn() {
+    const btn = document.getElementById('syncAsinBtn');
+    if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-upc-scan me-1"></i> Sync ASINs';
+    }
+    document.getElementById('syncAlert').classList.add('d-none');
+}
+
+function showSyncError(msg) {
+    const el = document.getElementById('syncResultAlert');
+    el.className = 'alert alert-danger';
+    el.innerHTML = '<i class="bi bi-x-circle me-2"></i><strong>Sync failed:</strong> ' + msg;
+    el.classList.remove('d-none');
+}
+
+// ── Per-book ASIN sync ────────────────────────────────────────────────
+const _syncOnePollers = {};
+let _syncOneActiveBookId = null;  // book_id currently selected in modal
+let _syncOneActiveBtn   = null;
+
+function syncOneAsin(btn, bookId) {
+    _syncOneActiveBookId = bookId;
+    _syncOneActiveBtn   = btn;
+    // Reset modal state
+    document.getElementById('manualAsinForm').classList.add('d-none');
+    document.getElementById('manualAsinInput').value = '';
+    document.getElementById('manualAsinError').classList.add('d-none');
+    document.getElementById('asinAutoBtn').disabled = false;
+    new bootstrap.Modal(document.getElementById('asinMethodModal')).show();
+}
+
+function _startAutoSync() {
+    const bookId = _syncOneActiveBookId;
+    const btn    = _syncOneActiveBtn;
+    document.getElementById('asinAutoBtn').disabled = true;
+    bootstrap.Modal.getInstance(document.getElementById('asinMethodModal')).hide();
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+    fetch('/api/sync-asin/' + bookId, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({force: true})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.ok) {
+            _resetSyncOneBtn(bookId);
+            _showToast('Could not start sync: ' + (data.error || 'Unknown error'));
+            return;
+        }
+        const jobId = data.job_id;
+        let polls = 0;
+        _syncOnePollers[bookId] = setInterval(function() {
+            if (++polls > 60) {
+                clearInterval(_syncOnePollers[bookId]);
+                delete _syncOnePollers[bookId];
+                _resetSyncOneBtn(bookId);
+                _showToast('Sync timed out — try again or enter ASIN manually.');
+                return;
+            }
+            fetch('/api/jobs')
+                .then(r => r.json())
+                .then(function(jobs) {
+                    const job = jobs[jobId];
+                    if (!job || job.status === 'running') return;
+                    clearInterval(_syncOnePollers[bookId]);
+                    delete _syncOnePollers[bookId];
+                    _resetSyncOneBtn(bookId);
+                    if (job.status === 'complete' && job.updated > 0) {
+                        location.reload();
+                    } else if (job.status === 'complete') {
+                        _showToast(job.message || 'Book not Live on KDP yet.');
+                    } else {
+                        _showToast('Sync failed: ' + (job.error || 'Unknown error'));
+                    }
+                })
+                .catch(function() {});
+        }, 3000);
+    })
+    .catch(function() { _resetSyncOneBtn(bookId); });
+}
+
+function _showManualAsinForm() {
+    document.getElementById('manualAsinForm').classList.remove('d-none');
+    document.getElementById('manualAsinInput').focus();
+}
+
+function _saveManualAsin() {
+    const asin    = document.getElementById('manualAsinInput').value.trim().toUpperCase();
+    const errEl   = document.getElementById('manualAsinError');
+    const bookId  = _syncOneActiveBookId;
+
+    errEl.classList.add('d-none');
+    if (!/^[A-Z0-9]{10}$/.test(asin)) {
+        errEl.textContent = 'ASIN must be exactly 10 letters/numbers (e.g. B0CXXXXXX).';
+        errEl.classList.remove('d-none');
+        return;
+    }
+
+    fetch('/api/set-asin/' + bookId, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({asin: asin})
+    })
+    .then(r => r.json())
+    .then(function(data) {
+        bootstrap.Modal.getInstance(document.getElementById('asinMethodModal')).hide();
+        if (data.ok) {
+            // Update ASIN cell inline
+            document.querySelectorAll('.asin-cell[data-book-id="' + bookId + '"]').forEach(function(cell) {
+                cell.innerHTML =
+                    '<a href="https://www.amazon.com/dp/' + asin + '" target="_blank" ' +
+                    'class="text-success font-monospace small text-decoration-none">' +
+                    '<i class="bi bi-check-circle-fill me-1"></i>' + asin + '</a>';
+            });
+            _showToast('ASIN saved: ' + asin);
+        } else {
+            _showToast('Error: ' + (data.error || 'Could not save ASIN.'));
+        }
+    })
+    .catch(function(err) { _showToast('Network error: ' + err); });
+}
+
+function _resetSyncOneBtn(bookId) {
+    const btn = document.querySelector('.sync-one-btn[data-book-id="' + bookId + '"]');
+    if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-upc-scan"></i>';
+    }
+}
+
+function _showToast(msg) {
+    const c = document.createElement('div');
+    c.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+    c.innerHTML = '<div class="toast show align-items-center text-bg-secondary border-0">' +
+        '<div class="d-flex"><div class="toast-body">' + msg + '</div>' +
+        '<button type="button" class="btn-close btn-close-white me-2 m-auto" ' +
+        'onclick="this.closest(\'.toast-container\').remove()"></button></div></div>';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+}
+
+// ── Move to Review Queue ──────────────────────────────────────────────
+function moveToReview(folder, bookId) {
+    if (!confirm('Move this book back to the Review Queue?\nYou can re-upload it from there.')) return;
+    fetch('/api/move-to-review/' + encodeURIComponent(folder), {method: 'POST'})
+        .then(r => r.json())
+        .then(function(data) {
+            if (data.ok) {
+                const row = document.getElementById('row-' + bookId);
+                if (row) row.remove();
+                _showToast('Moved back to Review Queue.');
+            } else {
+                _showToast('Error: ' + (data.error || 'Could not move book.'));
+            }
+        })
+        .catch(function(err) { _showToast('Network error: ' + err); });
+}
+
+// ── Socket.IO event handlers ──────────────────────────────────────────
+if (typeof socket !== 'undefined') {
+    socket.on('asin_sync_complete', function(data) {
+        if (_bulkSyncPoller) { clearInterval(_bulkSyncPoller); _bulkSyncPoller = null; }
+        document.getElementById('syncAlert').classList.add('d-none');
+        resetBtn();
+        const el = document.getElementById('syncResultAlert');
+        if (data.updated > 0) {
+            (data.matches || []).forEach(function(m) {
+                document.querySelectorAll('.asin-cell[data-book-id="' + m.book_id + '"]').forEach(function(cell) {
+                    cell.innerHTML =
+                        '<a href="https://www.amazon.com/dp/' + m.asin + '" target="_blank" ' +
+                        'class="text-success font-monospace small text-decoration-none" title="View on Amazon">' +
+                        '<i class="bi bi-check-circle-fill me-1"></i>' + m.asin + '</a>';
+                });
+            });
+            el.className = 'alert alert-success';
+            el.innerHTML = '<i class="bi bi-check-circle me-2"></i><strong>' + data.updated +
+                ' ASIN(s) synced.</strong> Page will refresh in 3 seconds…';
+            el.classList.remove('d-none');
+            setTimeout(() => location.reload(), 3000);
+        } else {
+            el.className = 'alert alert-info';
+            el.innerHTML = '<i class="bi bi-info-circle me-2"></i>' + (data.message || 'No new ASINs found.');
+            el.classList.remove('d-none');
+        }
+    });
+
+    socket.on('asin_sync_failed', function(data) {
+        if (_bulkSyncPoller) { clearInterval(_bulkSyncPoller); _bulkSyncPoller = null; }
+        document.getElementById('syncAlert').classList.add('d-none');
+        resetBtn();
+        showSyncError(data.error || 'Unknown error during ASIN sync.');
+    });
+
+    // Fast-path: socket events cancel the polling interval immediately.
+    socket.on('asin_sync_one_complete', function(data) {
+        if (_syncOnePollers[data.book_id]) {
+            clearInterval(_syncOnePollers[data.book_id]);
+            delete _syncOnePollers[data.book_id];
+        }
+        _resetSyncOneBtn(data.book_id);
+        if (data.asin) {
+            document.querySelectorAll('.asin-cell[data-book-id="' + data.book_id + '"]').forEach(function(cell) {
+                cell.innerHTML =
+                    '<a href="https://www.amazon.com/dp/' + data.asin + '" target="_blank" ' +
+                    'class="text-success font-monospace small text-decoration-none" title="View on Amazon">' +
+                    '<i class="bi bi-check-circle-fill me-1"></i>' + data.asin + '</a>';
+            });
+        } else {
+            _showToast(data.message || 'Book not Live on KDP yet.');
+        }
+    });
+
+    socket.on('asin_sync_one_failed', function(data) {
+        if (_syncOnePollers[data.book_id]) {
+            clearInterval(_syncOnePollers[data.book_id]);
+            delete _syncOnePollers[data.book_id];
+        }
+        _resetSyncOneBtn(data.book_id);
+        _showToast('Sync failed: ' + (data.error || 'Unknown error'));
+    });
+}
+</script>
+{% endblock %}

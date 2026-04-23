@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Platforms{% endblock %}
+
+{% block extra_head %}
+<style>
+    .platform-card { transition: box-shadow .2s; }
+    .platform-card:hover { box-shadow: 0 0 0 2px var(--pbf-gold); }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot-green { background: #28a745; box-shadow: 0 0 6px #28a745; }
+    .dot-red   { background: #dc3545; box-shadow: 0 0 6px #dc3545; }
+    .dot-grey  { background: #6c757d; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-plug me-2"></i>Platforms</h2>
+    <div class="d-flex gap-2">
+        <button id="verifyAllBtn" class="btn btn-outline-info btn-sm" onclick="verifyPlatforms()">
+            <i class="bi bi-shield-check me-1"></i>Check All Sessions
+        </button>
+        <a href="/review" class="btn btn-outline-secondary btn-sm"><i class="bi bi-inbox me-1"></i>Back to Review Queue</a>
+    </div>
+</div>
+
+<p class="text-muted mb-4">
+    Log in to each marketplace <strong>once</strong> — the browser session is saved so uploads
+    go straight to form-filling without any extra login step.
+    After a reboot sessions are usually preserved; if an upload fails with a "session expired" error,
+    just click <strong>Login</strong> again here.
+    <br><br>
+    <i class="bi bi-info-circle me-1"></i>
+    <strong>When you click Login:</strong> a browser opens. Sign in fully — including any 2-factor
+    authentication or email verification links. Once you're on the dashboard/bookshelf page,
+    click the <span style="background:#1A2332;color:#F0B429;border:2px solid #F0B429;padding:2px 10px;border-radius:6px;font-weight:bold;font-size:.85rem;">✓ Done — I am logged in</span>
+    button that appears in the <strong>bottom-right corner</strong> of the browser.
+    The browser will close automatically and this page will update.
+</p>
+
+<!-- Active login jobs banner -->
+{% if logging_in %}
+<div class="alert alert-info py-2">
+    <i class="bi bi-arrow-repeat me-1 spin"></i>
+    <strong>{{ logging_in | list | length }} login browser(s) open</strong> — sign in fully (including 2FA), then click the
+    <span style="background:#1A2332;color:#F0B429;border:2px solid #F0B429;padding:1px 8px;border-radius:5px;font-weight:bold;">✓ Done — I am logged in</span>
+    button in the <strong>bottom-right corner</strong> of the browser. It will close automatically.
+    This page will refresh when the session is saved.
+</div>
+{% endif %}
+
+<div class="row g-3" id="platformCards">
+{% for pname, pcfg in platforms.items() %}
+{% set sess = sessions.get(pname, {}) %}
+{% set logged_in = sess.get('logged_in', false) %}
+{% set last_login = sess.get('last_login', '') %}
+{% set label = pname | replace('_', ' ') | title %}
+{% set is_logging_in = pname in logging_in %}
+
+<div class="col-md-6 col-lg-4">
+    <div class="card bg-dark border-secondary platform-card h-100" data-platform="{{ pname }}" data-logged-in="{{ logged_in | lower }}">
+        <div class="card-body">
+            <div class="d-flex align-items-center mb-3">
+                <span class="status-dot {% if logged_in %}dot-green{% elif is_logging_in %}dot-grey{% else %}dot-red{% endif %} me-2"></span>
+                <h5 class="mb-0">{{ label }}</h5>
+                {% if is_logging_in %}
+                <span class="badge bg-warning text-dark ms-auto"><i class="bi bi-arrow-repeat me-1 spin"></i>Logging in…</span>
+                {% elif logged_in %}
+                <span class="badge bg-success ms-auto"><i class="bi bi-check-circle me-1"></i>Logged In</span>
+                {% else %}
+                <span class="badge bg-danger ms-auto"><i class="bi bi-x-circle me-1"></i>Not Logged In</span>
+                {% endif %}
+            </div>
+
+            <p class="small text-muted mb-1">{{ pcfg.get('description', '') }}</p>
+            {% if last_login %}
+            <p class="small text-muted mb-3"><i class="bi bi-clock me-1"></i>Last login: {{ last_login[:19] | replace('T', ' ') }}</p>
+            {% else %}
+            <p class="small text-muted mb-3"><i class="bi bi-clock me-1"></i>Never logged in via this tool</p>
+            {% endif %}
+
+            <form method="POST" action="/platforms/login/{{ pname }}">
+                <button type="submit" class="btn btn-sm {% if logged_in %}btn-outline-success{% else %}btn-warning{% endif %} w-100 mb-2"
+                        {% if is_logging_in %}disabled{% endif %}>
+                    {% if is_logging_in %}
+                    <i class="bi bi-arrow-repeat me-1 spin"></i>Opening browser…
+                    {% elif logged_in %}
+                    <i class="bi bi-arrow-repeat me-1"></i>Re-Login
+                    {% else %}
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                    {% endif %}
+                </button>
+            </form>
+            <button class="btn btn-sm btn-outline-secondary w-100" id="verify-btn-{{ pname }}"
+                    onclick="verifyPlatforms('{{ pname }}')">
+                <i class="bi bi-shield-check me-1"></i>Verify Session
+            </button>
+            <div id="verify-result-{{ pname }}" class="mt-2 small text-center" style="display:none;"></div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="col-12">
+    <p class="text-muted">No platforms enabled. Enable them in <a href="/settings">Settings</a> → automation → platforms.</p>
+</div>
+{% endfor %}
+</div>
+
+<div class="mt-4 p-3 border border-secondary rounded small text-muted">
+    <i class="bi bi-info-circle me-1"></i>
+    <strong>How it works:</strong> Clicking Login opens a Chrome window using a persistent profile
+    stored in <code>data/browser_profiles/&lt;platform&gt;/</code>. Sign in fully — including
+    2FA, email verification, or any consent screens. When you reach the authenticated dashboard,
+    click the gold <strong>✓ Done</strong> button in the bottom-right corner of the browser.
+    Python receives the signal directly, saves the session, and closes the browser for you.
+    The session persists across dashboard restarts and reboots (unless the site expires the cookie).
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Poll session status every 4s so the page updates after a login job completes
+(function pollPlatformStatus() {
+    setTimeout(function() {
+        fetch('/api/platforms/status')
+            .then(r => r.json())
+            .then(data => {
+                let anyChange = false;
+                document.querySelectorAll('[data-platform]').forEach(el => {
+                    const p = el.dataset.platform;
+                    if (data[p]) {
+                        const newState = String(data[p].logged_in);
+                        if (el.dataset.loggedIn !== newState) {
+                            anyChange = true;
+                        }
+                    }
+                });
+                // Also check if any login jobs finished
+                if (!anyChange) {
+                    fetch('/api/jobs').then(r2 => r2.json()).then(jobs => {
+                        const loginDone = Object.entries(jobs).some(([id, j]) =>
+                            id.startsWith('login_') && (j.status === 'complete' || j.status === 'failed')
+                        );
+                        if (loginDone) {
+                            // Dismiss finished login jobs then reload
+                            Object.entries(jobs).forEach(([id, j]) => {
+                                if (id.startsWith('login_') && j.status !== 'running') {
+                                    fetch('/api/jobs/' + id + '/dismiss', {method: 'POST'}).catch(() => {});
+                                }
+                            });
+                            setTimeout(() => window.location.reload(), 500);
+                        } else {
+                            pollPlatformStatus();
+                        }
+                    }).catch(() => pollPlatformStatus());
+                } else {
+                    // Dismiss finished login jobs then reload
+                    fetch('/api/jobs').then(r2 => r2.json()).then(jobs => {
+                        Object.entries(jobs).forEach(([id, j]) => {
+                            if (id.startsWith('login_') && j.status !== 'running') {
+                                fetch('/api/jobs/' + id + '/dismiss', {method: 'POST'}).catch(() => {});
+                            }
+                        });
+                        setTimeout(() => window.location.reload(), 300);
+                    }).catch(() => window.location.reload());
+                }
+            })
+            .catch(() => setTimeout(pollPlatformStatus, 5000));
+    }, 4000);
+})();
+
+function applyVerifyResults(data) {
+    Object.entries(data).forEach(([platform, info]) => {
+        const el = document.getElementById('verify-result-' + platform);
+        if (el) {
+            el.style.display = 'block';
+            el.innerHTML = info.logged_in
+                ? '<span class="text-success"><i class="bi bi-check-circle me-1"></i>Session active</span>'
+                : '<span class="text-danger"><i class="bi bi-x-circle me-1"></i>Session expired — re-login needed</span>';
+        }
+        const btn = document.getElementById('verify-btn-' + platform);
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-shield-check me-1"></i>Verify Session';
+        }
+    });
+}
+
+function verifyPlatforms(platform) {
+    const allBtn = document.getElementById('verifyAllBtn');
+    const endpoint = platform ? '/api/platforms/verify?platform=' + platform : '/api/platforms/verify';
+
+    if (!platform && allBtn) {
+        allBtn.disabled = true;
+        allBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking…';
+    }
+    if (platform) {
+        const btn = document.getElementById('verify-btn-' + platform);
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking…'; }
+        const res = document.getElementById('verify-result-' + platform);
+        if (res) res.style.display = 'none';
+    }
+
+    fetch(endpoint)
+        .then(r => r.json())
+        .then(data => {
+            applyVerifyResults(data);
+            if (!platform && allBtn) {
+                allBtn.disabled = false;
+                allBtn.innerHTML = '<i class="bi bi-shield-check me-1"></i>Check All Sessions';
+            }
+        })
+        .catch(() => {
+            if (!platform && allBtn) {
+                allBtn.disabled = false;
+                allBtn.innerHTML = '<i class="bi bi-shield-check me-1"></i>Check All Sessions';
+            }
+            if (platform) {
+                const btn = document.getElementById('verify-btn-' + platform);
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-shield-check me-1"></i>Verify Session'; }
+            }
+        });
+}
+</script>
+{% endblock %}

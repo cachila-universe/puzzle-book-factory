@@ -1,0 +1,5 @@
+2026/04/21-15:40:31.748 10895f Reusing MANIFEST /Users/thekelvinlachica/Documents/Github/Projects/puzzle-book-factory/data/browser_profiles/amazon_kdp/Default/Session Storage/MANIFEST-000001
+2026/04/21-15:40:31.748 10895f Recovering log #14
+2026/04/21-15:40:31.749 10895f (ignoring error) /Users/thekelvinlachica/Documents/Github/Projects/puzzle-book-factory/data/browser_profiles/amazon_kdp/Default/Session Storage/000014.log: dropping 30924 bytes; Corruption: checksum mismatch
+2026/04/21-15:40:31.749 10895f (ignoring error) /Users/thekelvinlachica/Documents/Github/Projects/puzzle-book-factory/data/browser_profiles/amazon_kdp/Default/Session Storage/000014.log: dropping 328 bytes; Corruption: missing start of fragmented record(2)
+2026/04/21-15:40:31.749 10895f Reusing old log /Users/thekelvinlachica/Documents/Github/Projects/puzzle-book-factory/data/browser_profiles/amazon_kdp/Default/Session Storage/000014.log 

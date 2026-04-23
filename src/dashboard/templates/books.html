@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Books{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-book me-2"></i>Generated Books</h2>
+    <a href="/generate" class="btn btn-primary"><i class="bi bi-plus me-1"></i>Generate New</a>
+</div>
+
+<!-- Active jobs -->
+{% if jobs %}
+<div class="alert alert-info">
+    <strong><i class="bi bi-arrow-repeat me-1"></i>Active Jobs:</strong>
+    {% for jid, jdata in jobs.items() %}
+    <span class="badge bg-warning text-dark me-2">{{ jid }} — {{ jdata.status }}</span>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Filters -->
+<div class="row g-2 mb-3">
+    <div class="col-auto">
+        <select class="form-select form-select-sm" onchange="applyFilter('niche', this.value)">
+            <option value="">All Niches</option>
+            {% for n in niches %}
+            <option value="{{ n }}" {% if filter_niche == n %}selected{% endif %}>{{ n | title }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <select class="form-select form-select-sm" onchange="applyFilter('type', this.value)">
+            <option value="">All Types</option>
+            {% for t in types %}
+            <option value="{{ t }}" {% if filter_type == t %}selected{% endif %}>{{ t | replace("_"," ") | title }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <select class="form-select form-select-sm" onchange="applyFilter('sort', this.value)">
+            <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Sort by Date</option>
+            <option value="niche" {% if sort_by == 'niche' %}selected{% endif %}>Sort by Niche</option>
+            <option value="type" {% if sort_by == 'type' %}selected{% endif %}>Sort by Type</option>
+        </select>
+    </div>
+</div>
+
+<!-- Books table -->
+{% if books %}
+<div class="table-responsive">
+    <table class="table table-dark table-hover">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Niche</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Files</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for book in books %}
+            <tr>
+                <td>{{ book.title }}</td>
+                <td><span class="badge badge-niche">{{ book.niche | title }}</span></td>
+                <td>{{ book.puzzle_type | replace("_"," ") | title }}</td>
+                <td>
+                    {% if book.status == 'success' %}
+                    <span class="badge bg-success">Success</span>
+                    {% elif book.status == 'failed' %}
+                    <span class="badge bg-danger">Failed</span>
+                    {% else %}
+                    <span class="badge bg-secondary">{{ book.status }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if book.has_interior %}<i class="bi bi-file-pdf text-danger me-1" title="Interior PDF"></i>{% endif %}
+                    {% if book.has_cover %}<i class="bi bi-image text-info me-1" title="Cover"></i>{% endif %}
+                </td>
+                <td class="small text-muted">{{ book.created_at[:16] if book.created_at else '—' }}</td>
+                <td>
+                    <form method="POST" action="/publish/{{ book.folder }}" class="d-inline"
+                          onsubmit="return confirm('Move this book to Published?');">
+                        <button type="submit" class="btn btn-sm btn-outline-success" title="Publish">
+                            <i class="bi bi-check-circle"></i> Publish
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+    <p class="mt-3">No books generated yet. <a href="/generate">Generate your first book.</a></p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function applyFilter(key, value) {
+    const url = new URL(window.location);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    window.location = url;
+}
+</script>
+{% endblock %}

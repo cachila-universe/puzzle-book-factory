@@ -1,0 +1,735 @@
+{% extends "base.html" %}
+{% block title %}Publishing Strategy{% endblock %}
+{% block extra_head %}
+<style>
+    .strategy-card { background: #141820; border: 1px solid #2d3240; border-radius: .6rem; }
+    .strategy-card .card-header { background: var(--pbf-navy); border-bottom: 2px solid var(--pbf-gold); }
+    .strategy-card h6 { color: var(--pbf-gold); font-weight: 700; margin-bottom: .6rem; }
+    .guide-badge { font-size: .7rem; padding: .15rem .5rem; border-radius: .3rem; font-weight: 700; }
+    .guide-badge-yes { background: #2E7D32; color: #fff; }
+    .guide-badge-no { background: #C62828; color: #fff; }
+    .guide-badge-later { background: #E65100; color: #fff; }
+    .guide-badge-primary { background: #1565C0; color: #fff; }
+    .pricing-table td, .pricing-table th { padding: .4rem .7rem; font-size: .88rem; }
+    .timeline-note { background: #1a1d28; border-left: 3px solid var(--pbf-gold); padding: .7rem .9rem; border-radius: 0 .3rem .3rem 0; font-size: .88rem; }
+    .series-table td, .series-table th { padding: .35rem .6rem; font-size: .82rem; }
+    .section-anchor { scroll-margin-top: 1rem; }
+    .toc-link { color: #9ea7b8; text-decoration: none; font-size: .9rem; }
+    .toc-link:hover { color: var(--pbf-gold); }
+    .wave-header { background: var(--pbf-navy); color: var(--pbf-gold); padding: .4rem .8rem; border-radius: .3rem; font-weight: 700; font-size: .9rem; margin-bottom: .5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2><i class="bi bi-lightbulb me-2"></i>Publishing Strategy — SharpMind Press</h2>
+<p class="text-muted mb-4">Complete guide: formats, pricing, series naming, marketplace expansion, and upload order. This page is your single reference when publishing.</p>
+
+<!-- Table of Contents -->
+<div class="strategy-card card mb-4">
+    <div class="card-header"><strong><i class="bi bi-list-ol me-2"></i>Quick Navigation</strong></div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <a href="#formats" class="toc-link d-block mb-1">1. KDP Format Decision</a>
+                <a href="#niche-waves" class="toc-link d-block mb-1">2. Anchor Publishing Plan</a>
+                <a href="#series" class="toc-link d-block mb-1">3. Series Page Strategy &amp; Naming</a>
+            </div>
+            <div class="col-md-4">
+                <a href="#series-table" class="toc-link d-block mb-1">4. Series Names — Full Reference</a>
+                <a href="#pricing" class="toc-link d-block mb-1">5. Pricing ($9.99)</a>
+                <a href="#marketplaces" class="toc-link d-block mb-1">6. Multi-Marketplace Strategy</a>
+            </div>
+            <div class="col-md-4">
+                <a href="#upload-order" class="toc-link d-block mb-1">7. Upload Order (Within Niche)</a>
+                <a href="#timelines" class="toc-link d-block mb-1">8. Post-Upload Timelines</a>
+                <a href="#legal" class="toc-link d-block mb-1">9. Legal, Disclosure &amp; Copyright</a>
+                <a href="#children" class="toc-link d-block mb-1">10. Children's Content</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 1. KDP FORMAT DECISION -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="formats" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-grid-3x3-gap me-2"></i>1. KDP Format Decision — What to Create</strong></div>
+    <div class="card-body">
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>Format</th><th>Create?</th><th>Why</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><i class="bi bi-journal-text me-1"></i> <strong>Paperback</strong></td>
+                    <td><span class="guide-badge guide-badge-yes">YES — ALWAYS</span></td>
+                    <td>Puzzle books are write-in products. 95%+ of puzzle book revenue on Amazon is paperback. This is your bread and butter.</td>
+                </tr>
+                <tr>
+                    <td><i class="bi bi-book me-1"></i> Hardcover</td>
+                    <td><span class="guide-badge guide-badge-no">NO (not yet)</span></td>
+                    <td>Hardcovers cost more to print, price out impulse buyers, and puzzle books get written in — nobody wants to deface a hardcover. Skip until you have proven bestsellers where a "gift edition" makes sense.</td>
+                </tr>
+                <tr>
+                    <td><i class="bi bi-phone me-1"></i> Kindle eBook</td>
+                    <td><span class="guide-badge guide-badge-no">NO</span></td>
+                    <td>People don't solve puzzles on a Kindle. Screen size is wrong, you can't write answers, and formatting is a nightmare.</td>
+                </tr>
+                <tr>
+                    <td><i class="bi bi-collection me-1"></i> Series Page</td>
+                    <td><span class="guide-badge guide-badge-yes">YES — 1 PER CLUSTER</span></td>
+                    <td>Each niche cluster (all 15–22 books) should be linked under ONE Amazon Series Page. Creates a landing page, boosts discoverability, triggers "next in series" recommendations. <strong>Create after all cluster books are live.</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 2. ANCHOR PUBLISHING PLAN -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="niche-waves" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-diagram-3 me-2"></i>2. Anchor Publishing Plan — Full Niche Rollout (58 Niches)</strong></div>
+    <div class="card-body">
+
+        <!-- KDP Publishing Limit Callout -->
+        <div class="timeline-note mb-4" style="border-left-color: #e53935;">
+            <strong><i class="bi bi-exclamation-triangle-fill text-danger me-1"></i> KDP Publishing Limit — What You Must Know</strong><br>
+            <span class="small">KDP does <strong>not</strong> publish an official daily or weekly title limit in their guidelines. However, their Content Quality systems are well-documented to flag accounts that push too many similar low-content books in rapid succession. Puzzle books fall under KDP's <em>low-content</em> category — this category receives stricter automated quality screening than standard novels.</span>
+            <hr style="border-color: #2d3240; margin: .6rem 0;">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <div class="small"><strong class="text-warning">Safe limit:</strong> <span class="text-white fw-bold">3 books/day maximum.</span><br>Widely documented across KBoards, ALLi, and r/selfpublish as the practical ceiling before automated review holds activate.</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small"><strong class="text-warning">Why it matters:</strong> Exceeding 3/day has been reported to put <em>all</em> books in the batch into a manual quality review queue, delaying go-live by days or weeks — not just the triggering title.</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small"><strong class="text-warning">Rotation advantage:</strong> Uploading 3 books from <em>different niches</em> each day (e.g. nurses, dog_lovers, fishing) generates far less duplicate-content signal than uploading 3 books from the same niche. This is the core reason for the rotation below.</div>
+                </div>
+            </div>
+            <div class="small mt-2 text-muted">Recommended cadence: 3 books on publishing days, with at least one rest day per week. Do not publish on the same day you submit revisions to existing books.</div>
+        </div>
+
+        <!-- Phase 2 Strategy Explanation -->
+        <h6 class="mb-2"><i class="bi bi-arrow-repeat me-1"></i> Phase 2 Rotation Strategy</h6>
+        <p class="small mb-3">Instead of completing an entire niche cluster (20 books) before moving to the next, <strong>publish 3 anchor books per niche across all 10 chosen niches</strong>, then repeat. This plants a flag in 10 different keyword spaces within the first 10 days, seeding the Amazon algorithm and giving you early BSR data to identify which niches are gaining traction fastest.</p>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th></th><th>Approach</th><th>Days to first BSR in all 10 niches</th><th>Duplicate-content flag risk</th><th>Early data</th></tr></thead>
+            <tbody>
+                <tr><td><i class="bi bi-x-circle text-danger"></i></td><td>Old: complete one niche, then next</td><td>~140 days</td><td>High (20 similar books in a row)</td><td>Only after niche 1 is finished</td></tr>
+                <tr><td><i class="bi bi-check-circle text-success"></i></td><td><strong>New: 3/niche rotation across 10</strong></td><td><strong>~10 days</strong></td><td>Low (3 books, then different niche)</td><td><strong>From day 10 onward</strong></td></tr>
+            </tbody>
+        </table>
+
+        <!-- 10 Anchor Niches -->
+        <h6 class="mb-2"><i class="bi bi-pin-fill me-1"></i> The 10 Anchor Niches — Phase 2</h6>
+        <p class="small text-muted mb-2">Selected for: highest demand score, year-round gift intent (no seasonal dependency), keyword diversity, and non-overlapping buyer segments.</p>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>#</th><th>Niche</th><th>Score</th><th>Gift Calendar</th><th>Why This Niche</th></tr></thead>
+            <tbody>
+                <tr><td>1</td><td><strong>nurses</strong></td><td><span style="color:#28a745;">95</span></td><td>Nurses Week (May), graduation</td><td>#1 gift niche on KDP; 3 sub-niches; "nurse gift" has 10,000+ monthly searches</td></tr>
+                <tr><td>2</td><td><strong>teachers</strong></td><td><span style="color:#28a745;">92</span></td><td>Teacher Appreciation Week (May), Back to School (Aug)</td><td>3.5 M US teachers; two annual gift spikes; strong sub-niches</td></tr>
+                <tr><td>3</td><td><strong>dog_lovers</strong></td><td><span style="color:#28a745;">89</span></td><td>Year-round (birthdays, holidays)</td><td>"Dog mom gift" is one of Amazon's top year-round gift search terms; 69 M US dog households</td></tr>
+                <tr><td>4</td><td><strong>seniors</strong></td><td><span style="color:#28a745;">87</span></td><td>Year-round (caregivers, holidays)</td><td>Large-print demand growing 14%/year; bought by adult children — predictable purchase trigger</td></tr>
+                <tr><td>5</td><td><strong>gardening</strong></td><td><span style="color:#ffc107;">84</span></td><td>Spring, Mother's Day, Christmas</td><td>55 M US gardeners; demand alive year-round; strong seasonal gift spikes</td></tr>
+                <tr><td>6</td><td><strong>retirees</strong></td><td><span style="color:#ffc107;">81</span></td><td>Year-round (retirement parties)</td><td>Retirement = specific milestone = high purchase intent; buyer is not browsing, they are gift shopping</td></tr>
+                <tr><td>7</td><td><strong>firefighters</strong></td><td><span style="color:#ffc107;">78</span></td><td>First Responders Day (Oct 28), graduation</td><td>Strong occupational identity; hero gift market; loyal buyer segment</td></tr>
+                <tr><td>8</td><td><strong>cat_lovers</strong></td><td><span style="color:#ffc107;">77</span></td><td>Year-round (birthdays, holidays)</td><td>"Cat mom gift" nearly as large as dog; 45 M US cat households; fully separate buyer from dog_lovers</td></tr>
+                <tr><td>9</td><td><strong>coffee_lovers</strong></td><td><span style="color:#17a2b8;">75</span></td><td>Year-round (office gifts, birthdays)</td><td>Universal gift target; coffee culture transcends demographics; no seasonal wait required</td></tr>
+                <tr><td>10</td><td><strong>fishing</strong></td><td><span style="color:#17a2b8;">73</span></td><td>Father's Day (June), year-round</td><td>55 M+ US anglers; Father's Day spike is massive; dedicated hobbyists buy year-round</td></tr>
+            </tbody>
+        </table>
+
+        <!-- Phase 3 Niches (11-20) -->
+        <h6 class="mb-2 mt-4"><i class="bi bi-pin me-1"></i> Phase 3 — Niches 11–20 (Start After Phase 2 Complete)</h6>
+        <p class="small text-muted mb-2">Target after Phase 2 is fully launched (~14 weeks in). Same rotation strategy: 3 anchor books per niche, round-by-round.</p>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>#</th><th>Niche</th><th>Score</th><th>Gift Calendar</th><th>Why This Niche</th></tr></thead>
+            <tbody>
+                <tr><td>11</td><td><strong>doctors</strong></td><td><span style="color:#28a745;">71</span></td><td>Doctor's Day (Mar 30), graduation</td><td>High-income gift buyer; strong identity niche; occupational pride similar to nurses</td></tr>
+                <tr><td>12</td><td><strong>new_moms</strong></td><td><span style="color:#28a745;">70</span></td><td>Mother's Day, baby showers, year-round</td><td>Milestone gift occasion; bought by partners, parents, baby shower guests</td></tr>
+                <tr><td>13</td><td><strong>christmas</strong></td><td><span style="color:#28a745;">68</span></td><td>Nov–Dec peak; upload Oct</td><td>Largest single seasonal spike; gift sets dominate; any niche + Christmas = double demand</td></tr>
+                <tr><td>14</td><td><strong>yoga</strong></td><td><span style="color:#28a745;">67</span></td><td>Year-round (New Year, wellness gifts)</td><td>30 M+ US practitioners; wellness gift culture strong; year-round searches</td></tr>
+                <tr><td>15</td><td><strong>cooking</strong></td><td><span style="color:#ffc107;">66</span></td><td>Mother's Day, Christmas, birthdays</td><td>Universal hobby; massive audience; crossover with baking buyers</td></tr>
+                <tr><td>16</td><td><strong>camping</strong></td><td><span style="color:#ffc107;">65</span></td><td>Spring/summer (March–August)</td><td>50 M+ US campers; seasonal spike; outdoor identity niche</td></tr>
+                <tr><td>17</td><td><strong>hiking</strong></td><td><span style="color:#ffc107;">64</span></td><td>Spring/summer, year-round warm climates</td><td>Large outdoor-enthusiast market; overlaps camping but distinct buyer</td></tr>
+                <tr><td>18</td><td><strong>music_lovers</strong></td><td><span style="color:#ffc107;">63</span></td><td>Year-round (birthdays, holidays)</td><td>Huge demographic; multiple sub-niches (genres, instruments); broad gift appeal</td></tr>
+                <tr><td>19</td><td><strong>meditation</strong></td><td><span style="color:#17a2b8;">62</span></td><td>Year-round (New Year, wellness gifts)</td><td>Mindfulness trend growing; wellness gift culture; overlaps yoga but distinct buyer</td></tr>
+                <tr><td>20</td><td><strong>travel</strong></td><td><span style="color:#17a2b8;">61</span></td><td>Year-round, summer peak</td><td>Universal pastime; perfect puzzle companion for airports and waiting rooms</td></tr>
+            </tbody>
+        </table>
+
+        <!-- Phase 4 Niches (21-30) -->
+        <h6 class="mb-2 mt-4"><i class="bi bi-pin me-1"></i> Phase 4 — Niches 21–30</h6>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>#</th><th>Niche</th><th>Score</th><th>Gift Calendar</th><th>Why This Niche</th></tr></thead>
+            <tbody>
+                <tr><td>21</td><td><strong>large_print_adults</strong></td><td><span style="color:#17a2b8;">60</span></td><td>Year-round (caregivers, holidays)</td><td>Accessibility market growing; bought by adult children for elderly parents</td></tr>
+                <tr><td>22</td><td><strong>baking</strong></td><td><span style="color:#17a2b8;">59</span></td><td>Christmas, Mother's Day, year-round</td><td>Baking resurgence post-2020; highly giftable; distinct from cooking audience</td></tr>
+                <tr><td>23</td><td><strong>wine_lovers</strong></td><td><span style="color:#17a2b8;">58</span></td><td>Year-round (birthday, housewarming, Christmas)</td><td>Premium gift culture; strong search volume; affluent buyer demographic</td></tr>
+                <tr><td>24</td><td><strong>birdwatching</strong></td><td><span style="color:#17a2b8;">57</span></td><td>Spring (migration season), year-round</td><td>45 M+ US birders; dedicated hobbyist community; high gift purchase intent</td></tr>
+                <tr><td>25</td><td><strong>ocean_lovers</strong></td><td><span style="color:#17a2b8;">56</span></td><td>Summer, year-round (coastal residents)</td><td>Strong coastal lifestyle identity; large audience; summer gift spike</td></tr>
+                <tr><td>26</td><td><strong>astronomy</strong></td><td><span style="color:#17a2b8;">55</span></td><td>Year-round (space/sci-fi culture)</td><td>Growing interest (SpaceX, NASA); "space lover gift" trending; STEM gift overlap</td></tr>
+                <tr><td>27</td><td><strong>sports_fans</strong></td><td><span style="color:#6c757d;">54</span></td><td>Year-round (game days, Father's Day)</td><td>Broad market; sub-niches by sport; Father's Day overlap strong</td></tr>
+                <tr><td>28</td><td><strong>photography</strong></td><td><span style="color:#6c757d;">53</span></td><td>Year-round (birthdays, Christmas)</td><td>Hobbyist market; photography community active; giftable to anyone with a camera</td></tr>
+                <tr><td>29</td><td><strong>teens</strong></td><td><span style="color:#6c757d;">52</span></td><td>Back to School (Aug), Christmas, birthdays</td><td>Parent-bought; defined age demographic; school year gift spikes</td></tr>
+                <tr><td>30</td><td><strong>valentines_day</strong></td><td><span style="color:#6c757d;">51</span></td><td>Jan–Feb peak; upload Dec</td><td>Second biggest gift holiday; romantic gifting; upload by late November</td></tr>
+            </tbody>
+        </table>
+
+        <!-- Phase 5 Niches (31-40) -->
+        <h6 class="mb-2 mt-4"><i class="bi bi-pin me-1"></i> Phase 5 — Niches 31–40</h6>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>#</th><th>Niche</th><th>Score</th><th>Gift Calendar</th><th>Why This Niche</th></tr></thead>
+            <tbody>
+                <tr><td>31</td><td><strong>beach_lovers</strong></td><td><span style="color:#6c757d;">50</span></td><td>Summer, year-round (coastal)</td><td>Seasonal spike; vacation gift; pairs well with travel niche</td></tr>
+                <tr><td>32</td><td><strong>mountain_lovers</strong></td><td><span style="color:#6c757d;">49</span></td><td>Ski season (Nov–Feb), hiking season</td><td>Outdoor identity; mountain culture strong across many US regions</td></tr>
+                <tr><td>33</td><td><strong>knitting</strong></td><td><span style="color:#6c757d;">48</span></td><td>Fall/winter, year-round (craft season)</td><td>Loyal craft community; older demographic with purchasing power</td></tr>
+                <tr><td>34</td><td><strong>librarians</strong></td><td><span style="color:#6c757d;">47</span></td><td>School Library Month (Apr), year-round</td><td>Book-adjacent audience; natural puzzle book buyers; occupational gift niche</td></tr>
+                <tr><td>35</td><td><strong>horse_lovers</strong></td><td><span style="color:#6c757d;">46</span></td><td>Year-round (equestrian culture)</td><td>Dedicated equestrian community; high spend on hobby gifts; strong identity niche</td></tr>
+                <tr><td>36</td><td><strong>veterinarians</strong></td><td><span style="color:#6c757d;">45</span></td><td>Vet graduation, year-round</td><td>Occupational pride; animal lover crossover; graduation gift opportunity</td></tr>
+                <tr><td>37</td><td><strong>truck_drivers</strong></td><td><span style="color:#6c757d;">44</span></td><td>Year-round (trucker appreciation)</td><td>Strong occupational identity; puzzle books ideal for rest stops and downtime</td></tr>
+                <tr><td>38</td><td><strong>halloween</strong></td><td><span style="color:#6c757d;">43</span></td><td>Sep–Oct peak; upload Aug</td><td>Strong seasonal demand; party gift; cross-promote with spooky themes</td></tr>
+                <tr><td>39</td><td><strong>thanksgiving</strong></td><td><span style="color:#6c757d;">42</span></td><td>Oct–Nov peak; upload Sep</td><td>Family gathering gift; activity book for kids; complements Christmas push</td></tr>
+                <tr><td>40</td><td><strong>pilots</strong></td><td><span style="color:#6c757d;">41</span></td><td>Year-round (aviation buffs, graduation)</td><td>Aviation enthusiast community; pilot gift culture strong; hobby + occupation crossover</td></tr>
+            </tbody>
+        </table>
+
+        <!-- Phase 6 Niches (41-50) -->
+        <h6 class="mb-2 mt-4"><i class="bi bi-pin me-1"></i> Phase 6 — Niches 41–50</h6>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>#</th><th>Niche</th><th>Score</th><th>Gift Calendar</th><th>Why This Niche</th></tr></thead>
+            <tbody>
+                <tr><td>41</td><td><strong>spring</strong></td><td><span style="color:#6c757d;">40</span></td><td>Mar–Apr; upload Feb</td><td>Seasonal refresh gift; Mother's Day overlap; garden + renewal themes</td></tr>
+                <tr><td>42</td><td><strong>summer</strong></td><td><span style="color:#6c757d;">39</span></td><td>Jun–Aug; upload Apr</td><td>Vacation activity; kids out of school; beach bag book</td></tr>
+                <tr><td>43</td><td><strong>easter</strong></td><td><span style="color:#6c757d;">38</span></td><td>Mar–Apr; upload Feb</td><td>Spring gifting; family activity; Easter basket filler for adults</td></tr>
+                <tr><td>44</td><td><strong>chefs</strong></td><td><span style="color:#6c757d;">37</span></td><td>Year-round (culinary graduation, birthdays)</td><td>Occupational identity; culinary school graduation gift; foodie culture</td></tr>
+                <tr><td>45</td><td><strong>kids_8_to_10</strong></td><td><span style="color:#6c757d;">36</span></td><td>Back to School, Christmas, birthdays</td><td>Parent-purchased; age-appropriate difficulty; school gift spikes</td></tr>
+                <tr><td>46</td><td><strong>kids_10_to_12</strong></td><td><span style="color:#6c757d;">35</span></td><td>Back to School, Christmas, birthdays</td><td>Pre-teen market; harder puzzles; parental purchase decision</td></tr>
+                <tr><td>47</td><td><strong>mechanics</strong></td><td><span style="color:#6c757d;">34</span></td><td>Year-round (Mechanic's Day: Jul 29)</td><td>Trade occupation identity; Father's Day overlap; hands-on community</td></tr>
+                <tr><td>48</td><td><strong>crocheting</strong></td><td><span style="color:#6c757d;">33</span></td><td>Fall/winter, year-round</td><td>Loyal crafting community; overlaps knitting but distinct; older female demographic</td></tr>
+                <tr><td>49</td><td><strong>quilting</strong></td><td><span style="color:#6c757d;">32</span></td><td>Year-round (quilt shows, craft fairs)</td><td>Dedicated quilt community; older demographic; strong hobby identity</td></tr>
+                <tr><td>50</td><td><strong>scrapbooking</strong></td><td><span style="color:#6c757d;">31</span></td><td>Year-round (milestones, memory-keeping)</td><td>Memory-keeping hobby; craft fair overlap; loyal niche community</td></tr>
+            </tbody>
+        </table>
+
+        <!-- Phase 7 Niches (51-58) -->
+        <h6 class="mb-2 mt-4"><i class="bi bi-pin me-1"></i> Phase 7 — Niches 51–58 (Long-Tail)</h6>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>#</th><th>Niche</th><th>Score</th><th>Gift Calendar</th><th>Why This Niche</th></tr></thead>
+            <tbody>
+                <tr><td>51</td><td><strong>kids_6_to_8</strong></td><td><span style="color:#6c757d;">30</span></td><td>Christmas, Back to School, birthdays</td><td>Early reader; parent-purchased; simpler puzzle types (mazes, simple word search)</td></tr>
+                <tr><td>52</td><td><strong>painting</strong></td><td><span style="color:#6c757d;">29</span></td><td>Year-round (art community)</td><td>Artist hobby community; creative identity; "painter gift" culture</td></tr>
+                <tr><td>53</td><td><strong>woodworking</strong></td><td><span style="color:#6c757d;">28</span></td><td>Father's Day, Christmas, birthdays</td><td>Maker/DIY culture; Father's Day gift; strong hobbyist identity</td></tr>
+                <tr><td>54</td><td><strong>rv_travelers</strong></td><td><span style="color:#6c757d;">27</span></td><td>Spring/summer (RV season)</td><td>RV lifestyle growing; long-haul downtime reading; community-strong niche</td></tr>
+                <tr><td>55</td><td><strong>road_trip</strong></td><td><span style="color:#6c757d;">26</span></td><td>Summer, Memorial/Labor Day weekends</td><td>Car passenger activity; seasonal travel spike; family road trip gift</td></tr>
+                <tr><td>56</td><td><strong>cruise_lovers</strong></td><td><span style="color:#6c757d;">25</span></td><td>Year-round (cruise season peaks Jan, summer)</td><td>Onboard entertainment; cruise passengers need downtime activities; affluent demographic</td></tr>
+                <tr><td>57</td><td><strong>backpackers</strong></td><td><span style="color:#6c757d;">24</span></td><td>Summer, gap year</td><td>Trail downtime; lightweight entertainment; young adventurer demographic</td></tr>
+                <tr><td>58</td><td><strong>camping_road_trip</strong></td><td><span style="color:#6c757d;">23</span></td><td>Summer, Memorial/Labor Day</td><td>Combines camping + road trip audiences; dual-appeal niche; campfire activity gift</td></tr>
+            </tbody>
+        </table>
+
+        <!-- 3 Anchor Books per Niche -->
+        <h6 class="mb-2"><i class="bi bi-layers me-1"></i> The 3 Anchor Books Per Niche</h6>
+        <p class="small mb-2">For each of the 10 niches, publish these 3 books first — in any order within the niche. Together they cover 3 distinct search queries, 2 demographic segments, and 2 puzzle types.</p>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>Anchor</th><th>Book Type</th><th>Why First</th><th>Example Title</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><span class="badge" style="background:#28a745;">A1</span></td>
+                    <td><strong>Word Search — Standard</strong></td>
+                    <td>Most-searched puzzle type on Amazon; establishes primary keyword cluster and initial BSR seed</td>
+                    <td><em>Nurses Word Search Puzzle Book</em></td>
+                </tr>
+                <tr>
+                    <td><span class="badge" style="background:#ffc107; color:#000;">A2</span></td>
+                    <td><strong>Word Search — Large Print</strong></td>
+                    <td>Captures senior buyers and gift purchasers via a separate search query; ~25% of puzzle book sales are large-print</td>
+                    <td><em>Nurses Large Print Word Search</em></td>
+                </tr>
+                <tr>
+                    <td><span class="badge" style="background:#17a2b8;">A3</span></td>
+                    <td><strong>Sudoku — Standard</strong></td>
+                    <td>2nd most popular puzzle type; fully independent BSR ranking and keyword cluster from word search; attracts a different buyer</td>
+                    <td><em>Nurses Sudoku Puzzle Book</em></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Round-by-Round Schedule -->
+        <h6 class="mb-2"><i class="bi bi-calendar3 me-1"></i> Round-by-Round Publishing Schedule</h6>
+        <p class="small text-muted mb-2">Each round = 3 books per niche across all 10 niches = 30 books = ~10 publishing days at 3/day. Mix niches on each day — never upload 2 books from the same niche on the same day.</p>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>Round</th><th>Books per Niche</th><th>Total Books</th><th>Publishing Days</th><th>Calendar Weeks</th><th>Action</th></tr></thead>
+            <tbody>
+                <tr style="background:#1a3320;">
+                    <td><strong>Round 1 ← START HERE</strong></td>
+                    <td>3 (A1 + A2 + A3)</td>
+                    <td>30</td>
+                    <td>~10</td>
+                    <td>~2</td>
+                    <td>Anchor books only. Check BSR after 14 days — note which niches are ranking fastest.</td>
+                </tr>
+                <tr>
+                    <td>Round 2</td>
+                    <td>+3</td>
+                    <td>30</td>
+                    <td>~10</td>
+                    <td>~2</td>
+                    <td>Next 3 puzzle types per niche (maze, crossword, combo). Lean into niches gaining traction.</td>
+                </tr>
+                <tr>
+                    <td>Round 3</td>
+                    <td>+3</td>
+                    <td>30</td>
+                    <td>~10</td>
+                    <td>~2</td>
+                    <td>Large print sudoku + variant sudoku (window/star) + brain games combo per niche.</td>
+                </tr>
+                <tr>
+                    <td>Rounds 4–7</td>
+                    <td>+3 each</td>
+                    <td>~120</td>
+                    <td>~40</td>
+                    <td>~8</td>
+                    <td>Fill remaining books to complete each niche cluster. Niches with BSR rankings get priority.</td>
+                </tr>
+                <tr style="background:#1a2233;">
+                    <td><strong>Phase 2 Complete</strong></td>
+                    <td>~20 total</td>
+                    <td>~200</td>
+                    <td>~70</td>
+                    <td><strong>~14 weeks</strong></td>
+                    <td>All 10 niches fully launched. Review BSR data, then start Phase 3 (next 10 niches).</td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="timeline-note mb-3">
+            <strong><i class="bi bi-lightbulb me-1 text-warning"></i> Daily Upload Rule:</strong> On any publishing day, your 3 uploads should come from <strong>3 different niches</strong>. Example: <em>nurses-WS + dog_lovers-LP + fishing-SD</em> is ideal. <em>nurses-WS + nurses-LP + nurses-SD</em> on the same day risks a same-niche duplicate-content flag. Save that pattern for later when the niche is already established.
+        </div>
+
+        <!-- Updated Portfolio Projection -->
+        <h6 class="mt-3">Portfolio Projection (3 books/day pace)</h6>
+        <table class="table table-sm table-dark pricing-table mb-0">
+            <thead><tr><th>Phase</th><th>Niches</th><th>Books</th><th>Cumulative</th><th>Timeline</th></tr></thead>
+            <tbody>
+                <tr style="background:#1a3320;"><td><strong>Phase 2 — Rounds 1–7</strong></td><td>10</td><td>~200</td><td>200</td><td><strong>~14 weeks</strong></td></tr>
+                <tr><td>Phase 3 — Niches 11–20</td><td>10</td><td>~200</td><td>400</td><td>~28 weeks</td></tr>
+                <tr><td>Phase 4 — Niches 21–30</td><td>10</td><td>~200</td><td>600</td><td>~42 weeks</td></tr>
+                <tr><td>Phase 5 — Niches 31–40</td><td>10</td><td>~200</td><td>800</td><td>~56 weeks</td></tr>
+                <tr><td>Phase 6 — Niches 41–50</td><td>10</td><td>~200</td><td>1,000</td><td>~70 weeks</td></tr>
+                <tr><td>Phase 7 — Niches 51–58</td><td>8</td><td>~160</td><td>~1,160</td><td>~82 weeks</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 2. SERIES PAGE STRATEGY & NAMING -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="series" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-collection-fill me-2"></i>3. Series Page Strategy & Naming Convention</strong></div>
+    <div class="card-body">
+        <h6>Naming Convention</h6>
+        <div class="timeline-note mb-3">
+            <strong>Pattern:</strong> <code>SharpMind Press [Niche Display Name] Puzzle Collection</code><br>
+            <strong>Examples:</strong><br>
+            • <code>SharpMind Press Nurses Puzzle Collection</code><br>
+            • <code>SharpMind Press Dog Lovers Puzzle Collection</code><br>
+            • <code>SharpMind Press Gardening Puzzle Collection</code><br>
+            • <code>SharpMind Press Seniors Puzzle Collection</code>
+        </div>
+
+        <h6>How to Create a Series Page on KDP</h6>
+        <ol class="small mb-3">
+            <li>Go to <strong>KDP Bookshelf</strong> → click <strong>"Series Page"</strong> tab → <strong>"Create Series Page"</strong></li>
+            <li>Series name: <code>SharpMind Press [Niche] Puzzle Collection</code></li>
+            <li>Add each published book in the cluster, assigning a position number</li>
+            <li>Position order should match your upload priority (see Upload Order below)</li>
+            <li>Save and submit — Amazon reviews and publishes within 72 hours</li>
+        </ol>
+
+        <h6>Book Position Within Series</h6>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>#</th><th>Book Variant</th><th>Why This Position</th></tr></thead>
+            <tbody>
+                <tr><td>1</td><td>Word Search (base, 100 puzzles)</td><td>Highest volume category; first impression</td></tr>
+                <tr><td>2</td><td>Large Print Word Search (50 puzzles)</td><td>Senior/gift market; immediate upsell</td></tr>
+                <tr><td>3</td><td>Easy Sudoku (100 puzzles)</td><td>Second popular type; gift-friendly</td></tr>
+                <tr><td>4</td><td>Crossword (base, 100 puzzles)</td><td>Third popular type; rounds out offering</td></tr>
+                <tr><td>5</td><td>Brain Games: Mixed Puzzle Book</td><td>Higher price; multi-category browse</td></tr>
+                <tr><td>6</td><td>Challenging Word Search (hard)</td><td>Challenge seekers; different audience</td></tr>
+                <tr><td>7</td><td>Budget 50-Puzzle Edition</td><td>Compact edition; impulse gift</td></tr>
+                <tr><td>8</td><td>Maze (base, 100 puzzles)</td><td>Completes base types</td></tr>
+                <tr><td>9</td><td>Large Print Sudoku (50 puzzles)</td><td>Extends accessible line</td></tr>
+                <tr><td>10</td><td>Word Search Vol. 2</td><td>Series depth; repeat buyers</td></tr>
+                <tr><td>11</td><td>Sudoku Vol. 2</td><td>Series extension</td></tr>
+                <tr><td>12</td><td>Jumbo 200 Puzzles †</td><td>† Raise to $12.99 manually — lower royalty at ~300 pages</td></tr>
+                <tr><td>13</td><td>Word Search & Mazes combo</td><td>Cross-pollinates audiences</td></tr>
+                <tr><td>14</td><td>Christmas Edition</td><td>Seasonal (upload 8 weeks pre-holiday)</td></tr>
+                <tr><td>15</td><td>Retirement Edition</td><td>Evergreen gift</td></tr>
+                <tr><td>16–18</td><td>Sub-Niche variants (e.g., ER Nurse, Pediatric)</td><td>Hyper-targeted; low competition</td></tr>
+                <tr><td>19</td><td>Travel Puzzle Book (6×9)</td><td>Different form factor; final variant</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 3. SERIES NAMES — FULL REFERENCE TABLE -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="series-table" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-table me-2"></i>4. Series Names — Full Reference (Every Niche)</strong></div>
+    <div class="card-body">
+        <p class="small text-muted mb-2">Use these exact series names when creating Series Pages on KDP. Each niche cluster gets one series.</p>
+
+        <div class="wave-header"><i class="bi bi-star-fill me-1"></i> WAVE 1 — Highest ROI (Upload First)</div>
+        <table class="table table-sm table-dark series-table mb-3">
+            <thead><tr><th>Niche</th><th>Series Name</th><th>Est. Books</th></tr></thead>
+            <tbody>
+                <tr><td>nurses</td><td><code>SharpMind Press Nurses Puzzle Collection</code></td><td>20</td></tr>
+                <tr><td>teachers</td><td><code>SharpMind Press Teachers Puzzle Collection</code></td><td>20</td></tr>
+                <tr><td>dog_lovers</td><td><code>SharpMind Press Dog Lovers Puzzle Collection</code></td><td>20</td></tr>
+                <tr><td>seniors</td><td><code>SharpMind Press Seniors Puzzle Collection</code></td><td>20</td></tr>
+                <tr><td>gardening</td><td><code>SharpMind Press Gardening Puzzle Collection</code></td><td>19</td></tr>
+                <tr><td>retirees</td><td><code>SharpMind Press Retirees Puzzle Collection</code></td><td>17</td></tr>
+            </tbody>
+        </table>
+
+        <div class="wave-header"><i class="bi bi-star me-1"></i> WAVE 2 — Strong Mid-Tier</div>
+        <table class="table table-sm table-dark series-table mb-3">
+            <thead><tr><th>Niche</th><th>Series Name</th><th>Est. Books</th></tr></thead>
+            <tbody>
+                <tr><td>firefighters</td><td><code>SharpMind Press Firefighters Puzzle Collection</code></td><td>19</td></tr>
+                <tr><td>cat_lovers</td><td><code>SharpMind Press Cat Lovers Puzzle Collection</code></td><td>19</td></tr>
+                <tr><td>coffee_lovers</td><td><code>SharpMind Press Coffee Lovers Puzzle Collection</code></td><td>18</td></tr>
+                <tr><td>fishing</td><td><code>SharpMind Press Fishing Puzzle Collection</code></td><td>19</td></tr>
+                <tr><td>camping</td><td><code>SharpMind Press Camping Puzzle Collection</code></td><td>19</td></tr>
+                <tr><td>cooking</td><td><code>SharpMind Press Cooking Puzzle Collection</code></td><td>19</td></tr>
+            </tbody>
+        </table>
+
+        <div class="wave-header">WAVE 3 — Expansion</div>
+        <table class="table table-sm table-dark series-table mb-3">
+            <thead><tr><th>Niche</th><th>Series Name</th><th>Est. Books</th></tr></thead>
+            <tbody>
+                <tr><td>doctors</td><td><code>SharpMind Press Doctors Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>truck_drivers</td><td><code>SharpMind Press Truck Drivers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>hiking</td><td><code>SharpMind Press Hiking Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>horse_lovers</td><td><code>SharpMind Press Horse Lovers Puzzle Collection</code></td><td>18</td></tr>
+                <tr><td>baking</td><td><code>SharpMind Press Baking Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>knitting</td><td><code>SharpMind Press Knitting Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>pilots</td><td><code>SharpMind Press Pilots Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>veterinarians</td><td><code>SharpMind Press Veterinarians Puzzle Collection</code></td><td>17</td></tr>
+            </tbody>
+        </table>
+
+        <div class="wave-header">WAVE 4 — Long-Tail & Demographics</div>
+        <table class="table table-sm table-dark series-table mb-3">
+            <thead><tr><th>Niche</th><th>Series Name</th><th>Est. Books</th></tr></thead>
+            <tbody>
+                <tr><td>wine_lovers</td><td><code>SharpMind Press Wine Lovers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>yoga</td><td><code>SharpMind Press Yoga Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>astronomy</td><td><code>SharpMind Press Astronomy Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>ocean_lovers</td><td><code>SharpMind Press Ocean Lovers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>music_lovers</td><td><code>SharpMind Press Music Lovers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>sports_fans</td><td><code>SharpMind Press Sports Fans Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>photography</td><td><code>SharpMind Press Photography Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>birdwatching</td><td><code>SharpMind Press Birdwatching Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>painting</td><td><code>SharpMind Press Painting Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>woodworking</td><td><code>SharpMind Press Woodworking Puzzle Collection</code></td><td>17</td></tr>
+            </tbody>
+        </table>
+
+        <div class="wave-header">WAVE 5 — Remaining Niches</div>
+        <table class="table table-sm table-dark series-table mb-3">
+            <thead><tr><th>Niche</th><th>Series Name</th><th>Est. Books</th></tr></thead>
+            <tbody>
+                <tr><td>mechanics</td><td><code>SharpMind Press Mechanics Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>librarians</td><td><code>SharpMind Press Librarians Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>chefs</td><td><code>SharpMind Press Chefs Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>meditation</td><td><code>SharpMind Press Meditation Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>crocheting</td><td><code>SharpMind Press Crocheting Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>quilting</td><td><code>SharpMind Press Quilting Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>scrapbooking</td><td><code>SharpMind Press Scrapbooking Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>mountain_lovers</td><td><code>SharpMind Press Mountain Lovers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>beach_lovers</td><td><code>SharpMind Press Beach Lovers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>new_moms</td><td><code>SharpMind Press New Moms Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>large_print_adults</td><td><code>SharpMind Press Large Print Adults Puzzle Collection</code></td><td>17</td></tr>
+            </tbody>
+        </table>
+
+        <div class="wave-header">WAVE 6 — Kids & Teens</div>
+        <table class="table table-sm table-dark series-table mb-3">
+            <thead><tr><th>Niche</th><th>Series Name</th><th>Est. Books</th></tr></thead>
+            <tbody>
+                <tr><td>kids_6_to_8</td><td><code>SharpMind Press Kids (Ages 6-8) Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>kids_8_to_10</td><td><code>SharpMind Press Kids (Ages 8-10) Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>kids_10_to_12</td><td><code>SharpMind Press Kids (Ages 10-12) Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>teens</td><td><code>SharpMind Press Teens Puzzle Collection</code></td><td>17</td></tr>
+            </tbody>
+        </table>
+
+        <div class="wave-header">WAVE 7 — Seasonal (Upload 8 Weeks Before Holiday)</div>
+        <table class="table table-sm table-dark series-table mb-3">
+            <thead><tr><th>Niche</th><th>Series Name</th><th>Upload By</th></tr></thead>
+            <tbody>
+                <tr><td>christmas</td><td><code>SharpMind Press Christmas Puzzle Collection</code></td><td>Mid-October</td></tr>
+                <tr><td>halloween</td><td><code>SharpMind Press Halloween Puzzle Collection</code></td><td>Mid-September</td></tr>
+                <tr><td>valentines_day</td><td><code>SharpMind Press Valentine's Day Puzzle Collection</code></td><td>Late January</td></tr>
+                <tr><td>easter</td><td><code>SharpMind Press Easter Puzzle Collection</code></td><td>Early February</td></tr>
+                <tr><td>spring</td><td><code>SharpMind Press Spring Puzzle Collection</code></td><td>Early February</td></tr>
+                <tr><td>summer</td><td><code>SharpMind Press Summer Puzzle Collection</code></td><td>Early April</td></tr>
+                <tr><td>thanksgiving</td><td><code>SharpMind Press Thanksgiving Puzzle Collection</code></td><td>Late September</td></tr>
+            </tbody>
+        </table>
+
+        <div class="wave-header">WAVE 8 — Travel</div>
+        <table class="table table-sm table-dark series-table mb-3">
+            <thead><tr><th>Niche</th><th>Series Name</th><th>Est. Books</th></tr></thead>
+            <tbody>
+                <tr><td>rv_travelers</td><td><code>SharpMind Press RV Travelers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>road_trip</td><td><code>SharpMind Press Road Trip Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>cruise_lovers</td><td><code>SharpMind Press Cruise Lovers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>backpackers</td><td><code>SharpMind Press Backpackers Puzzle Collection</code></td><td>17</td></tr>
+                <tr><td>camping_road_trip</td><td><code>SharpMind Press Camping Road Trip Puzzle Collection</code></td><td>17</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 4. COMPETITIVE PRICING -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="pricing" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-currency-dollar me-2"></i>5. Pricing — $9.99 Standard Rate</strong></div>
+    <div class="card-body">
+        <p class="small text-muted mb-2">All KDP paperbacks are set to <strong>$9.99</strong> — the market median for puzzle books. Code default: <code>config/settings.yaml → price: "9.99"</code>. At 60% royalty: <strong>~$3.37/book</strong> net after print costs.</p>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>Book Type</th><th>~Pages</th><th>Price</th><th>Print Cost</th><th>Royalty (60%)</th></tr></thead>
+            <tbody>
+                <tr><td>Standard (100 puzzles)</td><td>~150</td><td><strong>$9.99</strong></td><td>~$2.62</td><td><strong>~$3.37</strong></td></tr>
+                <tr><td>Large Print (50 puzzles)</td><td>~75</td><td><strong>$9.99</strong></td><td>~$1.75</td><td><strong>~$4.24</strong></td></tr>
+                <tr><td>Combo / Brain Games (100 mixed)</td><td>~150</td><td><strong>$9.99</strong></td><td>~$2.62</td><td><strong>~$3.37</strong></td></tr>
+                <tr><td>Jumbo (200 puzzles) †</td><td>~300</td><td><strong>$9.99</strong></td><td>~$4.45</td><td><strong>~$1.54</strong></td></tr>
+            </tbody>
+        </table>
+        <p class="small text-muted mb-0">Royalty = list price × 60% − KDP print cost ($0.012/page + $0.85 fixed, B&W 6×9). † Jumbo editions may warrant a manual price increase to $12.99 to maintain acceptable margins.</p>
+
+        <h6 class="mt-3">Multi-Platform Pricing</h6>
+        <table class="table table-sm table-dark pricing-table mb-0">
+            <thead><tr><th>Platform</th><th>Format</th><th>Price</th><th>Logic</th></tr></thead>
+            <tbody>
+                <tr><td>Amazon KDP</td><td>Paperback</td><td><strong>$9.99</strong></td><td>Standard rate for all book types</td></tr>
+                <tr><td>Amazon international</td><td>Paperback</td><td>Auto-converted</td><td>Let Amazon convert from USD — no action needed</td></tr>
+                <tr><td>Etsy</td><td>Printable PDF</td><td>$3.99–$4.99</td><td>No print cost — 100% digital margin minus platform fees</td></tr>
+                <tr><td>Gumroad</td><td>Bundle PDF</td><td>$14.99–$24.99</td><td>Full cluster bundles (all 20 books in a niche)</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 5. MULTI-MARKETPLACE STRATEGY -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="marketplaces" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-shop me-2"></i>6. Multi-Marketplace Strategy — Where to Publish</strong></div>
+    <div class="card-body">
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>Platform</th><th>Priority</th><th>Format</th><th>When</th><th>Notes</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><strong>Amazon KDP</strong></td>
+                    <td><span class="guide-badge guide-badge-primary">PRIMARY</span></td>
+                    <td>Paperback</td>
+                    <td>Day 1</td>
+                    <td>85%+ of puzzle book sales. Always publish here first.</td>
+                </tr>
+                <tr>
+                    <td><strong>Etsy</strong></td>
+                    <td><span class="guide-badge guide-badge-yes">DO IT</span></td>
+                    <td>Printable PDF</td>
+                    <td>After 100 books</td>
+                    <td>100% margin (no print cost). Sell at $3.99–$4.99. Great for "instant download" buyers.</td>
+                </tr>
+                <tr>
+                    <td><strong>Gumroad</strong></td>
+                    <td><span class="guide-badge guide-badge-later">LATER</span></td>
+                    <td>Printable PDF</td>
+                    <td>After 200 books</td>
+                    <td>Direct to consumer. Good for bundles ("All 20 Nurses Books" for $19.99).</td>
+                </tr>
+                <tr>
+                    <td><strong>Payhip</strong></td>
+                    <td><span class="guide-badge guide-badge-later">LATER</span></td>
+                    <td>Printable PDF</td>
+                    <td>After 200 books</td>
+                    <td>Alternative to Gumroad with built-in affiliate system.</td>
+                </tr>
+                <tr>
+                    <td><strong>Your Own Website</strong></td>
+                    <td><span class="guide-badge guide-badge-later">LATER</span></td>
+                    <td>Printable PDF</td>
+                    <td>After 300 books</td>
+                    <td>Embed Gumroad/Payhip. Highest margin. SEO brings organic traffic.</td>
+                </tr>
+                <tr>
+                    <td>Kobo / Apple Books</td>
+                    <td><span class="guide-badge guide-badge-no">SKIP</span></td>
+                    <td>eBook</td>
+                    <td>Never (for puzzles)</td>
+                    <td>eBook format does NOT work for puzzle books. Screen too small, can't write answers.</td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="timeline-note">
+            <strong>Bottom line:</strong> KDP paperback is 85% of your revenue. Gumroad and Payhip add direct-to-consumer sales. Etsy printable PDFs are a nice diversification with zero print costs. Don't spread thin too early — master KDP first.
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 6. UPLOAD ORDER (WITHIN NICHE) -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="upload-order" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-sort-numeric-up me-2"></i>7. Upload Order — Within Each Niche Cluster</strong></div>
+    <div class="card-body">
+        <p class="small text-muted mb-2">Upload books in this exact sequence for maximum ranking velocity. This order applies to <strong>every</strong> niche.</p>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>Day</th><th>#</th><th>Book</th><th>Price</th><th>Why This Order</th></tr></thead>
+            <tbody>
+                <tr><td rowspan="2">1</td><td>1</td><td>Word Search (base, 100pz)</td><td>$9.99</td><td>Highest volume category</td></tr>
+                <tr><td>2</td><td>Large Print Word Search (50pz)</td><td>$9.99</td><td>Captures senior/gift market immediately</td></tr>
+                <tr><td rowspan="2">2</td><td>3</td><td>Easy Sudoku (100pz)</td><td>$9.99</td><td>Second most popular type; gift-friendly</td></tr>
+                <tr><td>4</td><td>Crossword (base, 100pz)</td><td>$9.99</td><td>Third most popular; rounds out Also Bought</td></tr>
+                <tr><td rowspan="2">3</td><td>5</td><td>Brain Games: Mixed Puzzle Book</td><td>$9.99</td><td>Multi-category browse; variety appeal</td></tr>
+                <tr><td>6</td><td>Challenging Word Search (hard)</td><td>$9.99</td><td>Challenge-seeker buyer; different audience</td></tr>
+                <tr><td rowspan="2">4</td><td>7</td><td>50-Puzzle Compact Edition</td><td>$9.99</td><td>Shorter read; impulse gift</td></tr>
+                <tr><td>8</td><td>Maze (base, 100pz)</td><td>$9.99</td><td>Completes base types; maze fans are loyal</td></tr>
+                <tr><td rowspan="2">5</td><td>9</td><td>Large Print Sudoku (50pz)</td><td>$9.99</td><td>Extends accessible line</td></tr>
+                <tr><td>10</td><td>Word Search Vol. 2</td><td>$9.99</td><td>Signals series depth; Vol. 1 buyers return</td></tr>
+                <tr><td rowspan="2">6</td><td>11</td><td>Sudoku Vol. 2</td><td>$9.99</td><td>Series extension; repeat purchase trigger</td></tr>
+                <tr><td>12</td><td>Jumbo 200 Puzzles †</td><td>$9.99</td><td>† Manually raise to $12.99 — lower royalty at ~300 pages</td></tr>
+                <tr><td rowspan="2">7</td><td>13</td><td>Word Search & Mazes combo</td><td>$9.99</td><td>Cross-pollinates two audiences</td></tr>
+                <tr><td>14</td><td>Christmas Edition *</td><td>$9.99</td><td>Seasonal — upload 8 weeks pre-holiday</td></tr>
+                <tr><td>8</td><td>15</td><td>Retirement Edition</td><td>$9.99</td><td>Evergreen gift; retirement parties year-round</td></tr>
+                <tr><td rowspan="2">9</td><td>16</td><td>Sub-Niche #1 (e.g., ER Nurse)</td><td>$9.99</td><td>Hyper-targeted; low competition</td></tr>
+                <tr><td>17</td><td>Sub-Niche #2 (e.g., Pediatric)</td><td>$9.99</td><td>Same — different audience</td></tr>
+                <tr><td rowspan="2">10</td><td>18</td><td>Sub-Niche #3 (if available)</td><td>$9.99</td><td>Completes sub-niche coverage</td></tr>
+                <tr><td>19</td><td>Travel Puzzle Book (6×9)</td><td>$9.99</td><td>Different form factor; final variant</td></tr>
+            </tbody>
+        </table>
+        <p class="small text-muted mb-0">* Christmas Edition: upload by mid-October. If it's not Q4, swap Christmas to end and upload Retirement on Day 7 instead.</p>
+    </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 8. POST-UPLOAD TIMELINES -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="timelines" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-clock-history me-2"></i>8. Post-Upload Timelines</strong></div>
+    <div class="card-body">
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>Milestone</th><th>Timeline</th></tr></thead>
+            <tbody>
+                <tr><td>Book shows "In Review" on KDP Bookshelf</td><td>Immediately</td></tr>
+                <tr><td>Book goes "Live" on KDP Bookshelf</td><td>Up to <strong>72 hours</strong></td></tr>
+                <tr><td>Appears on <strong>Amazon.com</strong> (US)</td><td>Up to <strong>72 hours</strong></td></tr>
+                <tr><td>Appears on Amazon.co.uk, .de, .ca, .au, .jp, etc.</td><td>Up to <strong>5 business days</strong></td></tr>
+                <tr><td>Searchable by title/keyword on Amazon</td><td><strong>2–14 days</strong></td></tr>
+                <tr><td>Eligible for "Also Bought" recommendations</td><td>After <strong>first sale + 2–4 weeks</strong></td></tr>
+                <tr><td>Reviews start appearing</td><td><strong>7–30 days</strong> after first sales</td></tr>
+            </tbody>
+        </table>
+        <div class="timeline-note">
+            <strong>Pro Tip:</strong> After submitting your book, it can take up to <strong>72 hours</strong> to appear on Amazon.com and up to <strong>5 business days</strong> for the remaining Amazon country websites. Do NOT re-upload or edit during review — this resets the timer.
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 9. LEGAL, DISCLOSURE & COPYRIGHT -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="legal" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-shield-check me-2"></i>9. Legal, Disclosure & Copyright</strong></div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <h6>Copyright Position</h6>
+                <ul class="list-unstyled small mb-0">
+                    <li class="mb-1"><i class="bi bi-check-circle text-success me-1"></i> <strong>Puzzle grids:</strong> Produced by your human-authored algorithms → copyrightable</li>
+                    <li class="mb-1"><i class="bi bi-check-circle text-success me-1"></i> <strong>Cover images:</strong> SDXL-generated on your hardware → commercially usable</li>
+                    <li class="mb-1"><i class="bi bi-exclamation-circle text-warning me-1"></i> <strong>AI metadata:</strong> Titles/descriptions from Ollama → not independently copyrightable but part of your arrangement</li>
+                    <li class="mb-1"><i class="bi bi-check-circle text-success me-1"></i> <strong>Selection & arrangement:</strong> Your curatorial choices → copyrightable as compilation</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6>AI Disclosure (REQUIRED)</h6>
+                <ul class="list-unstyled small mb-0">
+                    <li class="mb-1"><i class="bi bi-check2-square text-info me-1"></i> Disclosure in book <strong>description</strong> (last paragraph)</li>
+                    <li class="mb-1"><i class="bi bi-check2-square text-info me-1"></i> Disclosure on KDP <strong>"AI Content"</strong> question → "Yes"</li>
+                    <li class="mb-1"><i class="bi bi-check2-square text-info me-1"></i> Copyright page in interior PDF (auto-generated)</li>
+                    <li class="mb-1"><i class="bi bi-check2-square text-info me-1"></i> No trademarked names in titles, descriptions, word lists</li>
+                    <li class="mb-1"><i class="bi bi-check2-square text-info me-1"></i> No celebrity names, sports teams, TV shows, brands</li>
+                    <li class="mb-1"><i class="bi bi-check2-square text-info me-1"></i> Tax interview completed (W-9 or W-8BEN)</li>
+                </ul>
+            </div>
+        </div>
+
+        <h6 class="mt-3">Trademark Hard Rules</h6>
+        <div class="timeline-note">
+            <strong>Never</strong> use celebrity names, sports teams, TV shows, movie characters, or brand names in titles, descriptions, keywords, or word lists. "Nurses Word Search" = fine. "[Brand Name] Nurses" = NOT fine. The banned-words filter catches many violations but does NOT check all trademarks — <strong>always manually review titles</strong>. A single violation can flag your entire account.
+        </div>
+    </div>
+</div>
+
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- 10. CHILDREN'S CONTENT -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="children" class="strategy-card card mb-4 section-anchor">
+    <div class="card-header"><strong><i class="bi bi-emoji-smile me-2"></i>10. Children's Content — Legal & Strategy</strong></div>
+    <div class="card-body">
+        <h6>Market Opportunity</h6>
+        <p class="small">Children represent 32% of the puzzle book market, growing at 7.1% annually. Educational activity books are the fastest-growing sub-segment.</p>
+
+        <h6>Legal Requirements</h6>
+        <table class="table table-sm table-dark pricing-table mb-3">
+            <thead><tr><th>Regulation</th><th>Applies When</th><th>Key Requirement</th><th>Penalty</th></tr></thead>
+            <tbody>
+                <tr><td>COPPA</td><td>Any digital interaction with children &lt;13</td><td>Verifiable parental consent for data collection</td><td>$50,120/violation</td></tr>
+                <tr><td>KDP Children's</td><td>All children's books</td><td>Correct age range, appropriate content, correct category</td><td>Book removal</td></tr>
+                <tr><td>CPSIA</td><td>Physical products for &lt;12</td><td>Non-toxic materials (KDP Print compliant by default)</td><td>Civil + criminal</td></tr>
+                <tr><td>FTC (Ads)</td><td>Advertising to children</td><td>No deceptive ads, no behavioural targeting</td><td>FTC enforcement</td></tr>
+                <tr><td>GDPR-K (EU)</td><td>Any digital component in EU</td><td>Stricter consent requirements for under-16</td><td>€20M+ fines</td></tr>
+            </tbody>
+        </table>
+
+        <div class="timeline-note mb-3">
+            <strong>Safe approach:</strong> Print-only puzzle books with NO digital interaction (no QR codes, no websites, no companion apps) have minimal additional legal burden beyond content appropriateness. This is our recommended path for children's content.
+        </div>
+
+        <h6>Content Rules for Children's Books</h6>
+        <div class="row">
+            <div class="col-md-6">
+                <ul class="small mb-0">
+                    <li><i class="bi bi-check-circle text-success me-1"></i> Run ALL word lists through banned-words filter + manual review</li>
+                    <li><i class="bi bi-check-circle text-success me-1"></i> Use easy difficulty / smaller grids for ages 4–8</li>
+                    <li><i class="bi bi-check-circle text-success me-1"></i> SDXL prompts: add "child-friendly, bright, cartoon, G-rated"</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <ul class="small mb-0">
+                    <li><i class="bi bi-x-circle text-danger me-1"></i> No violence, mature themes, horror, alcohol/drug references</li>
+                    <li><i class="bi bi-x-circle text-danger me-1"></i> No QR codes linking to data-collection forms</li>
+                    <li><i class="bi bi-x-circle text-danger me-1"></i> No urgency/FOMO marketing targeting children</li>
+                    <li><i class="bi bi-x-circle text-danger me-1"></i> Don't list children's content in adult categories</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

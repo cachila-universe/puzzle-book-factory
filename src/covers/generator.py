@@ -419,7 +419,7 @@ _PUZZLE_VISUALS: Dict[str, str] = {
 }
 
 # Available image styles — exposed to the dashboard as user choices
-IMAGE_STYLES = ["iconic", "scenic", "scenic_group", "whimsical", "puzzle_art", "puzzle_scene"]
+IMAGE_STYLES = ["iconic", "scenic", "scenic_group", "whimsical", "puzzle_art", "puzzle_scene", "flat_vector"]
 IMAGE_STYLE_LABELS = {
     "iconic": "Iconic Objects",
     "scenic": "Scenic (with figures)",
@@ -427,6 +427,7 @@ IMAGE_STYLE_LABELS = {
     "whimsical": "Whimsical Character",
     "puzzle_art": "Puzzle Art (Grid-Integrated)",
     "puzzle_scene": "Puzzle Scene (character + puzzle elements)",
+    "flat_vector": "Flat Vector (bold shapes, poster style)",
 }
 
 # Available cover layouts — exposed to the dashboard as user choices
@@ -467,6 +468,17 @@ _ART_STYLE_PUZZLE_SCENE = (
     "modern flat digital illustration with soft shading, "
     "stylized character design, clean cartoon rendering, "
     "soft warm lighting, centered composition, professional book cover art"
+)
+
+# Flat-vector style: bold poster-graphic rendering of niche objects.
+# Uses the same niche-specific objects as "iconic" but enforces a hard
+# flat-vector / graphic-poster visual language — no gradients, no realism,
+# bold solid fills, clean silhouette-style shapes.
+_ART_STYLE_FLAT_VECTOR = (
+    "flat vector illustration, bold solid color fills, clean sharp outlines, "
+    "minimal detail, high contrast, geometric shapes, modern graphic poster style, "
+    "bold limited color palette, scalable vector design aesthetic, "
+    "professional book cover art"
 )
 
 # ── Puzzle-scene character descriptions per niche ──────────────────────
@@ -557,6 +569,7 @@ _STYLE_MODIFIERS = {
     "whimsical": "cute kawaii character, chibi style, adorable cartoon mascot, ",
     "puzzle_art": "illustrated overhead birds-eye flat-lay view, hand-drawn top-down desk scene, colorful illustrated objects arranged on a wooden desk surface, warm soft illustrated lighting from above, no people, no characters, no photographs, ",
     "puzzle_scene": "",  # puzzle_scene uses a custom prompt path in _build_sdxl_prompt
+    "flat_vector": "flat vector graphic poster, bold solid color fills, no gradients, no shading, clean sharp silhouettes, minimal background, high contrast color blocks, ",
 }
 
 
@@ -696,6 +709,15 @@ class CoverGenerator:
                 hue_shift, temperature, color_channels
             )
 
+        # Adaptive tint: boost tier-colour overlay when SDXL art hue conflicts
+        # with the tier colour (e.g. warm orange art vs. cobalt blue tier).
+        # Temporarily override self._tint_opacity for this render pass.
+        _original_tint = self._tint_opacity
+        if sdxl_raw is not None:
+            self._tint_opacity = CoverGenerator._compute_adaptive_tint(
+                sdxl_raw, tier_color, self._tint_opacity
+            )
+
         # Build the cover using the selected layout
         _palette = palette_name or "calm"
         if cover_layout == "full_bleed":
@@ -753,6 +775,9 @@ class CoverGenerator:
             "dpi": self.dpi,
         }
 
+        # Restore original tint setting (adaptive override was per-render only)
+        self._tint_opacity = _original_tint
+
         return {
             "cover_png": png_path,
             "cover_pdf": pdf_path,
@@ -761,6 +786,55 @@ class CoverGenerator:
             "sdxl_raw": sdxl_raw,
             "tier_color": tier_color,
         }
+
+    @staticmethod
+    def _compute_adaptive_tint(
+        sdxl_raw: "Image.Image",
+        tier_color: str,
+        base_tint: float,
+    ) -> float:
+        """Return a tint opacity that keeps the tier colour visually dominant.
+
+        Compares the average hue of the SDXL art to the tier colour's hue.
+        When they conflict (hue distance > 30°) the tint is boosted so the
+        tier colour bleeds through and unifies the composition.
+
+        Rules:
+          - Desaturated (greyscale-ish) art never conflicts → baseline 0.12
+          - 0–30° hue harmony → min(base_tint, 0.12)
+          - 30–60° mild conflict → boost to max(0.20, base_tint)
+          - 60°+ strong conflict → boost to max(0.35, base_tint)
+        """
+        import colorsys
+        try:
+            tier_r, tier_g, tier_b = identity.hex_to_rgb(tier_color)
+            tier_h, tier_s, _tier_v = colorsys.rgb_to_hsv(
+                tier_r / 255.0, tier_g / 255.0, tier_b / 255.0
+            )
+            # Sample a tiny thumbnail for speed (64×64 = 4096 pixels)
+            thumb = sdxl_raw.convert("RGB").resize((64, 64), Image.Resampling.NEAREST)
+            pixels = list(thumb.getdata())
+            n = len(pixels)
+            avg_r = sum(p[0] for p in pixels) / n
+            avg_g = sum(p[1] for p in pixels) / n
+            avg_b = sum(p[2] for p in pixels) / n
+            img_h, img_s, _img_v = colorsys.rgb_to_hsv(
+                avg_r / 255.0, avg_g / 255.0, avg_b / 255.0
+            )
+            # Low-saturation images (grey/neutral) don't conflict
+            if img_s < 0.20:
+                return max(0.12, base_tint)
+            # Circular hue distance (0.0–0.5 on the unit circle)
+            hue_diff = min(abs(img_h - tier_h), 1.0 - abs(img_h - tier_h))
+            # Map distance to tint boost
+            if hue_diff > 1 / 6:       # >60° strong conflict
+                return max(0.35, base_tint)
+            elif hue_diff > 1 / 12:    # >30° moderate conflict
+                return max(0.20, base_tint)
+            else:                       # <30° harmony
+                return max(0.12, base_tint)
+        except Exception:
+            return base_tint
 
     @staticmethod
     def grade_image(
@@ -1096,12 +1170,15 @@ class CoverGenerator:
         title_y_nudge: int = 0,
         subtitle_x_nudge: int = 0,
         subtitle_y_nudge: int = 0,
+        add_shadow: bool = False,
     ) -> None:
         """Draw title + subtitle into the header band.
 
         Both elements are scaled together (maintaining a 2.2:1 ratio) until
         the combined block fits within header_h with top and bottom padding.
         The gold divider sits at y = header_h, so nothing may exceed that row.
+        When add_shadow=True a dark drop-shadow pass is drawn first so text
+        remains legible over full-bleed art.
         """
         _TITLE_SUB_RATIO = 2.2
         top_pad = int(header_h * 0.05)   # 5 % clearance from top edge
@@ -1110,7 +1187,9 @@ class CoverGenerator:
         avail_h = header_h - top_pad - bot_pad
 
         # --- Shrink both elements together until total block fits in avail_h ---
-        title_size = max(4, int(page_w * 0.080 * title_size_scale))
+        # Starting size raised from 0.080 → 0.095 for bolder visual impact;
+        # the shrink loop below still guarantees long titles always fit.
+        title_size = max(4, int(page_w * 0.095 * title_size_scale))
         _tf = self._typography.get_font("bold", title_size)
         _tlines: list = []
         total_h: int = 0
@@ -1179,7 +1258,13 @@ class CoverGenerator:
         # Position text block in upper portion of band (35/65 split, not centred)
         y_start = top_pad + max(0, int((avail_h - total_h) * 0.35)) + title_y_nudge
 
-        # --- Draw title ---
+        # --- Draw title (with optional drop shadow for full-bleed legibility) ---
+        if add_shadow:
+            shadow_color = (0, 0, 0)
+            self._typography.draw_title(
+                draw, title, x + title_x_nudge + 2, y_start + 2,
+                text_w, title_size, shadow_color
+            )
         title_end_y = self._typography.draw_title(
             draw, title, x + title_x_nudge, y_start, text_w, title_size, text_color
         )
@@ -1189,6 +1274,12 @@ class CoverGenerator:
 
         # --- Draw subtitle directly below title ---
         sub_size = max(4, int(title_size / _TITLE_SUB_RATIO * subtitle_size_scale))
+        if add_shadow:
+            self._typography.draw_subtitle(
+                draw, subtitle, x + subtitle_x_nudge + 2,
+                title_end_y + gap + subtitle_y_nudge + 2,
+                text_w, sub_size, shadow_color
+            )
         self._typography.draw_subtitle(
             draw, subtitle, x + subtitle_x_nudge, title_end_y + gap + subtitle_y_nudge, text_w, sub_size, text_color
         )
@@ -1828,15 +1919,18 @@ class CoverGenerator:
             gradient = self._create_gradient_image(page_w, height, palette)
             canvas.paste(gradient, (front_x0, 0))
 
-        # Semi-transparent header overlay for title legibility
-        overlay = Image.new("RGBA", (page_w, header_h), tier_rgb + (200,))
+        # Semi-transparent header overlay for title legibility.
+        # Opacity 222/255 (~87%) ensures tier colour dominates the top band
+        # even when SDXL art is very bright or high-contrast.
+        overlay = Image.new("RGBA", (page_w, header_h), tier_rgb + (222,))
         canvas_rgba = canvas.convert("RGBA")
         header_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         header_layer.paste(overlay, (front_x0, 0))
         canvas_rgba = Image.alpha_composite(canvas_rgba, header_layer)
 
-        # Semi-transparent footer overlay
-        footer_overlay = Image.new("RGBA", (page_w, footer_h), tier_rgb + (200,))
+        # Semi-transparent footer overlay (210/255 ≈ 82% — slightly lighter
+        # than header so the art still bleeds through as accent).
+        footer_overlay = Image.new("RGBA", (page_w, footer_h), tier_rgb + (210,))
         footer_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         footer_layer.paste(footer_overlay, (front_x0, height - footer_h))
         canvas_rgba = Image.alpha_composite(canvas_rgba, footer_layer)
@@ -1879,6 +1973,8 @@ class CoverGenerator:
         text_color = self._typography.get_contrast_color(tier_rgb)
 
         # === TYPOGRAPHY — proportional header layout (title 60% : subtitle 30%) ===
+        # add_shadow=True: draws a dark drop-shadow pass first so white text
+        # stays crisp over the full-bleed art even where the overlay fades.
         self._draw_header_text(
             draw, title, subtitle,
             front_text_x, text_w, header_h, text_color, page_w,
@@ -1888,6 +1984,7 @@ class CoverGenerator:
             title_y_nudge=int(header_h * float(lo.get("title_y_nudge", 0.0))),
             subtitle_x_nudge=int(page_w * float(lo.get("subtitle_x_nudge", 0.0))),
             subtitle_y_nudge=int(header_h * float(lo.get("subtitle_y_nudge", 0.0))),
+            add_shadow=True,
         )
 
         # Footer: puzzle type text centred (no logo)
@@ -2324,7 +2421,10 @@ class CoverGenerator:
 
         niche_dict = _NICHE_PROMPTS.get(niche_lower)
         if isinstance(niche_dict, dict):
-            niche_frag = niche_dict.get(image_style, niche_dict.get("iconic",
+            # flat_vector reuses the "iconic" objects (same niche content) but
+            # the _ART_STYLE_FLAT_VECTOR constant drives the graphic rendering.
+            _style_key = "iconic" if image_style == "flat_vector" else image_style
+            niche_frag = niche_dict.get(_style_key, niche_dict.get("iconic",
                          f"beautiful {niche_human} themed scene, artistic, vibrant colors"))
         else:
             niche_frag = f"beautiful {niche_human} themed scene, artistic, vibrant colors"
@@ -2359,6 +2459,8 @@ class CoverGenerator:
             art = _ART_STYLE_SCENIC
         elif image_style == "puzzle_art":
             art = _ART_STYLE_PUZZLE_ART
+        elif image_style == "flat_vector":
+            art = _ART_STYLE_FLAT_VECTOR
         else:
             art = _ART_STYLE
 

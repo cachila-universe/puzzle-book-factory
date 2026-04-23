@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+{% block title %}Generate Book{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-plus-circle me-2"></i>Generate New Book</h2>
+
+{% if active_preview %}
+<div class="alert alert-info d-flex align-items-center mb-4">
+    <i class="bi bi-eye me-2 fs-4"></i>
+    <div class="flex-grow-1">
+        <strong>Active Preview:</strong>
+        {{ active_preview.niche | replace('_', ' ') | title }} ({{ active_preview.gen_mode | replace('_', ' ') | title }})
+        — {{ 'Generating…' if active_preview.status == 'generating' else 'Ready for selection' }}
+    </div>
+    <a href="/generate/preview/resume/{{ active_preview.session_id }}" class="btn btn-info btn-sm ms-3">
+        <i class="bi bi-arrow-right-circle me-1"></i>Resume Preview
+    </a>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <!-- Mode tabs -->
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#singleTab" type="button" onclick="setMode('single')">
+                            <i class="bi bi-book me-1"></i>Single Book
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#seriesTab" type="button" onclick="setMode('series')">
+                            <i class="bi bi-collection me-1"></i>Series
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#nicheClusterTab" type="button" onclick="setMode('niche_cluster')">
+                            <i class="bi bi-grid-3x3-gap me-1"></i>Niche Cluster
+                        </button>
+                    </li>
+                </ul>
+
+                <form method="POST" action="/generate" id="genForm">
+                    <input type="hidden" name="gen_mode" id="genModeInput" value="single">
+
+                    <div class="tab-content">
+                        <!-- Single book -->
+                        <div class="tab-pane fade show active" id="singleTab">
+                            <div class="mb-3">
+                                <label class="form-label">Niche</label>
+                                <select name="niche" class="form-select" id="nicheSelect">
+                                    <option value="">Select niche…</option>
+                                    {% for n in niches %}
+                                    <option value="{{ n.key }}" data-recommended="{{ n.recommended | tojson }}">
+                                        {{ n.display }} ({{ n.category }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Puzzle Type</label>
+                                <select name="puzzle_type" class="form-select" id="typeSelect">
+                                    <option value="">Select puzzle type…</option>
+                                    <option value="word_search">Word Search</option>
+                                    <option value="sudoku">Sudoku</option>
+                                    <option value="maze">Maze</option>
+                                    <option value="crossword">Crossword</option>
+                                </select>
+                                <small class="form-text text-muted" id="recommendedHint"></small>
+                            </div>
+                        </div>
+
+                        <!-- Series (all puzzle types for one niche) -->
+                        <div class="tab-pane fade" id="seriesTab">
+                            <div class="mb-3">
+                                <label class="form-label">Niche</label>
+                                <select name="niche" class="form-select" id="seriesNicheSelect" disabled>
+                                    <option value="">Select niche…</option>
+                                    {% for n in niches %}
+                                    <option value="{{ n.key }}">{{ n.display }} ({{ n.category }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <p class="text-muted small">Generates one book per recommended puzzle type for this niche.</p>
+                        </div>
+
+                        <!-- Niche Cluster (15-22 variants for one niche) -->
+                        <div class="tab-pane fade" id="nicheClusterTab">
+                            <div class="mb-3">
+                                <label class="form-label">Niche</label>
+                                <select name="niche" class="form-select" id="nicheClusterSelect" disabled>
+                                    <option value="">Select niche…</option>
+                                    {% for n in niches %}
+                                    <option value="{{ n.key }}">{{ n.display }} ({{ n.category }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Max Books <span class="text-muted small">(15-22 variants)</span></label>
+                                <input type="range" class="form-range" name="max_books" id="maxBooksRange" min="5" max="22" value="22" disabled
+                                       oninput="document.getElementById('maxBooksLabel').textContent = this.value">
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">5</small>
+                                    <small class="text-info fw-bold" id="maxBooksLabel">22</small>
+                                    <small class="text-muted">22</small>
+                                </div>
+                            </div>
+                            <div class="alert alert-info small mb-0">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Creates a full cluster of variant books: different difficulties, formats (large print, travel),
+                                volumes, seasonal editions, combo books, and sub-niche variations. All share the same SDXL cover
+                                background for visual brand cohesion. Books land in a grouped cluster folder in Review Queue.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── Cover Options (shared across all modes) ── -->
+                    <div class="border border-secondary rounded p-3 mt-3 mb-3">
+                        <h6 class="mb-3"><i class="bi bi-palette me-2"></i>Cover Options</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Image Style</label>
+                                <select name="image_style" class="form-select" id="imageStyleSelect">
+                                    {% for key, label in image_styles.items() %}
+                                    <option value="{{ key }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="form-text text-muted" id="imageStyleHint">Focus on recognisable objects and tools</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Cover Layout</label>
+                                <select name="cover_layout" class="form-select" id="coverLayoutSelect">
+                                    {% for key, label in cover_layouts.items() %}
+                                    <option value="{{ key }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="form-text text-muted" id="coverLayoutHint">Image inside a gold-bordered frame</small>
+                            </div>
+                        </div>
+                        <!-- Library image picker -->
+                        <div class="mt-3">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <label class="form-label mb-0">Use Library Image</label>
+                                <small class="text-muted">(optional — skips SDXL generation)</small>
+                            </div>
+                            <input type="hidden" name="library_image_id" id="libraryImageId" value="">
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-outline-info btn-sm" id="pickLibraryBtn" onclick="openLibraryPicker()">
+                                    <i class="bi bi-images me-1"></i>Choose from Library
+                                </button>
+                                <span id="librarySelection" class="text-muted small"></span>
+                                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="clearLibraryBtn" onclick="clearLibrarySelection()">
+                                    <i class="bi bi-x"></i> Clear
+                                </button>
+                            </div>
+                            <div id="libraryPickerGrid" class="d-none mt-2 p-2 border border-secondary rounded" style="max-height: 300px; overflow-y: auto;">
+                                <div class="text-center text-muted py-2" id="libraryPickerLoading">
+                                    <span class="spinner-border spinner-border-sm me-1"></span> Loading…
+                                </div>
+                                <div class="row g-2" id="libraryPickerImages"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <div class="btn-group" role="group">
+                            <button type="submit" class="btn btn-outline-info btn-lg" id="quickPreviewBtn"
+                                    formaction="/generate/preview" onclick="setPreviewCount(1)">
+                                <i class="bi bi-lightning me-1"></i>Quick Preview (1)
+                            </button>
+                            <button type="submit" class="btn btn-outline-info btn-lg" id="previewBtn"
+                                    formaction="/generate/preview" onclick="setPreviewCount(3)">
+                                <i class="bi bi-eye me-1"></i>Preview (3)
+                            </button>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg" id="genBtn">
+                            <i class="bi bi-lightning me-2"></i>Generate (Skip Preview)
+                        </button>
+                        <input type="hidden" name="preview_count" id="previewCountInput" value="3">
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle me-2"></i>Pipeline</h6>
+                <ol class="small text-muted">
+                    <li>Word list generated for the niche</li>
+                    <li>Metadata (title, description, keywords) via Ollama</li>
+                    <li>Puzzles generated algorithmically</li>
+                    <li>Interior PDF built to KDP specs</li>
+                    <li>Cover background generated with SDXL</li>
+                    <li>AI disclosure text created</li>
+                    <li>Packaged into upload-ready folder</li>
+                    <li><strong>Lands in Review Queue for your approval</strong></li>
+                </ol>
+            </div>
+        </div>
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h6><i class="bi bi-diagram-3 me-2"></i>Generation Modes</h6>
+                <dl class="small text-muted mb-0">
+                    <dt>Single</dt><dd>One book, one niche, one puzzle type. Branded frame cover.</dd>
+                    <dt>Series</dt><dd>All recommended puzzle types for one niche. Shared SDXL art, cross-promotion between books.</dd>
+                    <dt>Niche Cluster</dt><dd>15-22 variant books for one niche — difficulties, formats, volumes, seasonal, combos. Shared cover art + cross-promotion.</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function setPreviewCount(n) {
+    document.getElementById('previewCountInput').value = n;
+}
+
+// ── Library picker ──────────────────────────────────────────────────
+function getSelectedNiche() {
+    const mode = document.getElementById('genModeInput').value;
+    if (mode === 'single') return document.getElementById('nicheSelect').value;
+    if (mode === 'series') return document.getElementById('seriesNicheSelect').value;
+    if (mode === 'niche_cluster') return document.getElementById('nicheClusterSelect').value;
+    return '';
+}
+
+function openLibraryPicker() {
+    const grid = document.getElementById('libraryPickerGrid');
+    const imgsDiv = document.getElementById('libraryPickerImages');
+    const loading = document.getElementById('libraryPickerLoading');
+
+    grid.classList.remove('d-none');
+    loading.classList.remove('d-none');
+    imgsDiv.innerHTML = '';
+
+    const niche = getSelectedNiche();
+    const url = '/api/library-list' + (niche ? '?niche=' + encodeURIComponent(niche) : '');
+    fetch(url)
+        .then(r => r.json())
+        .then(images => {
+            loading.classList.add('d-none');
+            if (!images.length) {
+                imgsDiv.innerHTML = '<div class="col-12 text-muted text-center py-3">No images' +
+                    (niche ? ' for this niche' : '') + '. <a href="/library">Go to Library</a></div>';
+                return;
+            }
+            images.forEach(img => {
+                const col = document.createElement('div');
+                col.className = 'col-4 col-md-3';
+                col.innerHTML = `<img src="/api/library-image/${img.id}" class="img-fluid rounded border border-secondary"
+                    style="aspect-ratio:1; object-fit:cover; cursor:pointer; opacity:0.8"
+                    title="${(img.niche||'').replace(/_/g,' ')} — ${img.image_style||''}"
+                    onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8"
+                    onclick="selectLibraryImage('${img.id}', '${(img.niche||'').replace(/_/g,' ')}', '${img.image_style||''}')">`;
+                imgsDiv.appendChild(col);
+            });
+        });
+}
+
+function selectLibraryImage(id, niche, style) {
+    document.getElementById('libraryImageId').value = id;
+    document.getElementById('librarySelection').innerHTML =
+        '<img src="/api/library-image/' + id + '" style="height:40px; border-radius:4px" class="me-1">' +
+        '<span class="badge bg-info">' + niche + '</span> <span class="badge bg-secondary">' + style + '</span>';
+    document.getElementById('clearLibraryBtn').classList.remove('d-none');
+    document.getElementById('libraryPickerGrid').classList.add('d-none');
+}
+
+function clearLibrarySelection() {
+    document.getElementById('libraryImageId').value = '';
+    document.getElementById('librarySelection').innerHTML = '';
+    document.getElementById('clearLibraryBtn').classList.add('d-none');
+}
+
+function setMode(mode) {
+    document.getElementById('genModeInput').value = mode;
+    // Enable/disable relevant fields
+    const nicheSelect = document.getElementById('nicheSelect');
+    const typeSelect = document.getElementById('typeSelect');
+    const seriesNiche = document.getElementById('seriesNicheSelect');
+    const nicheClusterSelect = document.getElementById('nicheClusterSelect');
+    const maxBooksRange = document.getElementById('maxBooksRange');
+
+    nicheSelect.disabled = (mode !== 'single');
+    typeSelect.disabled = (mode !== 'single');
+    seriesNiche.disabled = (mode !== 'series');
+    nicheClusterSelect.disabled = (mode !== 'niche_cluster');
+    maxBooksRange.disabled = (mode !== 'niche_cluster');
+
+    // Switch which select's name is active so the form submits the right value
+    nicheSelect.name = (mode === 'single') ? 'niche' : '';
+    seriesNiche.name = (mode === 'series') ? 'niche' : '';
+    nicheClusterSelect.name = (mode === 'niche_cluster') ? 'niche' : '';
+    typeSelect.name = (mode === 'single') ? 'puzzle_type' : '';
+    maxBooksRange.name = (mode === 'niche_cluster') ? 'max_books' : '';
+}
+
+// Image style hint descriptions
+const styleHints = {
+    iconic: 'Focus on recognisable objects and tools',
+    scenic: 'Activity scene with animated/cartoon figures',
+    whimsical: 'Cute cartoon character embodying the niche'
+};
+document.getElementById('imageStyleSelect').addEventListener('change', function() {
+    document.getElementById('imageStyleHint').textContent = styleHints[this.value] || '';
+});
+
+// Cover layout hint descriptions
+const layoutHints = {
+    framed: 'Image inside a gold-bordered frame',
+    full_bleed: 'Image fills entire front cover edge-to-edge'
+};
+document.getElementById('coverLayoutSelect').addEventListener('change', function() {
+    document.getElementById('coverLayoutHint').textContent = layoutHints[this.value] || '';
+});
+
+document.getElementById('nicheSelect').addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    const rec = opt.dataset.recommended ? JSON.parse(opt.dataset.recommended) : [];
+    const hint = document.getElementById('recommendedHint');
+    hint.textContent = rec.length ? 'Recommended: ' + rec.map(r => r.replace('_', ' ')).join(', ') : '';
+});
+
+document.getElementById('genForm').addEventListener('submit', function(e) {
+    // Determine which button was clicked
+    const quickPreviewBtn = document.getElementById('quickPreviewBtn');
+    const previewBtn = document.getElementById('previewBtn');
+    const genBtn = document.getElementById('genBtn');
+    const clicked = e.submitter;
+    const mode = document.getElementById('genModeInput').value;
+
+    // Client-side validation
+    let nicheVal = '';
+    if (mode === 'single') nicheVal = document.getElementById('nicheSelect').value;
+    else if (mode === 'series') nicheVal = document.getElementById('seriesNicheSelect').value;
+    else if (mode === 'niche_cluster') nicheVal = document.getElementById('nicheClusterSelect').value;
+
+    if (!nicheVal) {
+        e.preventDefault();
+        alert('Please select a niche before generating.');
+        return;
+    }
+    if (mode === 'single' && !document.getElementById('typeSelect').value) {
+        e.preventDefault();
+        alert('Please select a puzzle type before generating.');
+        return;
+    }
+
+    if (clicked === quickPreviewBtn || clicked === previewBtn) {
+        quickPreviewBtn.disabled = true;
+        previewBtn.disabled = true;
+        clicked.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating…';
+        genBtn.disabled = true;
+    } else {
+        genBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Queued!';
+        // Form POST redirects, so the page reloads — button re-enables on the new page
+    }
+});
+</script>
+{% endblock %}

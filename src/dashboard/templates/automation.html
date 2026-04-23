@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Automation{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-robot me-2"></i>Automation</h2>
+
+<div class="row g-4">
+    <!-- Mode selector + run -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h5 class="card-title">Run Automation Cycle</h5>
+                <div class="alert {% if mode == 'manual' %}alert-info{% else %}alert-danger{% endif %} mb-3">
+                    <strong>Current mode:</strong>
+                    {% if mode == 'manual' %}
+                    <span class="badge bg-info text-dark">MANUAL</span>
+                    — Books go to <strong>Review Queue</strong> for your approval before upload.
+                    {% else %}
+                    <span class="badge bg-danger">AUTO</span>
+                    — Books are generated <strong>and uploaded</strong> automatically without review.
+                    {% endif %}
+                </div>
+
+                <form method="POST" action="/automation/run" id="autoForm">
+                    <div class="mb-3">
+                        <label class="form-label">Mode for this run</label>
+                        <select name="mode" class="form-select">
+                            <option value="manual" {% if mode == 'manual' %}selected{% endif %}>
+                                Manual — generate only, review before upload
+                            </option>
+                            <option value="auto" {% if mode == 'auto' %}selected{% endif %}>
+                                Auto — generate AND upload to all enabled platforms
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Category Cluster (optional)</label>
+                        <select name="cluster" class="form-select" id="catClusterSelect">
+                            <option value="">Default (round-robin all niches)</option>
+                            {% for cat, niche_list in clusters.items() %}
+                            <option value="{{ cat }}">{{ cat | title }} — {{ niche_list | length }} niches</option>
+                            {% endfor %}
+                        </select>
+                        <small class="form-text text-muted">Focus generation on a specific niche category.</small>
+                    </div>
+
+                    <hr class="border-secondary">
+                    <h6 class="text-info mb-2"><i class="bi bi-grid-3x3-gap me-1"></i>Or: Niche Cluster (15-22 variants)</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label">Niche</label>
+                        <select name="niche_cluster" class="form-select" id="nicheClusterAutoSelect">
+                            <option value="">— Not using niche cluster —</option>
+                            {% for cat, niche_list in clusters.items() %}
+                            <optgroup label="{{ cat | title }}">
+                                {% for n in niche_list %}
+                                <option value="{{ n }}">{{ n | replace("_"," ") | title }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            {% endfor %}
+                        </select>
+                        <small class="form-text text-muted">
+                            Pick a niche to build a full 15-22 book cluster with shared SDXL cover.
+                            In auto mode, uploads daily limit then queues the rest.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Max Books</label>
+                        <input type="range" class="form-range" name="max_books" min="5" max="22" value="22"
+                               oninput="document.getElementById('autoMaxLabel').textContent = this.value">
+                        <div class="d-flex justify-content-between">
+                            <small class="text-muted">5</small>
+                            <small class="text-info fw-bold" id="autoMaxLabel">22</small>
+                            <small class="text-muted">22</small>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg" id="autoBtn"
+                            onclick="return confirm('Start automation cycle?');">
+                        <i class="bi bi-play-circle me-2"></i>Run Automation Cycle
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+            <div class="card-body">
+                <h5 class="card-title">Workflow</h5>
+                <h6 class="text-info">Manual Mode</h6>
+                <ol class="small mb-3">
+                    <li>Generates books according to daily limits</li>
+                    <li>Books land in <strong>Review Queue</strong></li>
+                    <li>You preview each book (cover, interior, metadata)</li>
+                    <li>Click <strong>Upload</strong> → choose marketplace(s)</li>
+                    <li>Playwright opens the platform and fills in everything</li>
+                    <li>Book moves to <strong>Uploaded</strong> archive</li>
+                </ol>
+                <h6 class="text-danger">Auto Mode</h6>
+                <ol class="small mb-3">
+                    <li>Generates books (optionally from a cluster)</li>
+                    <li>Immediately uploads via Playwright to all enabled platforms</li>
+                    <li>Books go straight to <strong>Uploaded</strong> archive</li>
+                    <li>No manual review required</li>
+                </ol>
+                <h6 class="text-warning">Niche Cluster Mode</h6>
+                <ol class="small mb-0">
+                    <li>Pick a niche — generates 15-22 variant books with shared SDXL cover</li>
+                    <li><strong>Auto:</strong> Uploads daily limit immediately, queues the rest for later</li>
+                    <li><strong>Manual:</strong> All books go to a grouped cluster folder in Review Queue</li>
+                    <li>Follow 10-day upload strategy: 2 books/day across the cluster</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Platform config -->
+<div class="card bg-dark border-secondary mt-4">
+    <div class="card-body">
+        <h5 class="card-title">Marketplace Configuration</h5>
+        <table class="table table-dark table-sm">
+            <thead>
+                <tr><th>Platform</th><th>Enabled</th><th>Daily Limit</th><th>URL</th></tr>
+            </thead>
+            <tbody>
+            {% for name, cfg in platforms.items() %}
+                <tr>
+                    <td><strong>{{ name | replace("_", " ") | title }}</strong></td>
+                    <td>
+                        {% if cfg.get('enabled', false) %}
+                        <span class="badge bg-success">Yes</span>
+                        {% else %}
+                        <span class="badge bg-secondary">No</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ cfg.get('daily_limit', '—') }}</td>
+                    <td class="small text-muted">{{ cfg.get('upload_url', '—') }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <p class="text-muted small mb-0">Edit <code>config/settings.yaml</code> → <code>automation.platforms</code> to change platform settings.</p>
+    </div>
+</div>
+
+<!-- Cluster overview -->
+{% if clusters %}
+<div class="card bg-dark border-secondary mt-4">
+    <div class="card-body">
+        <h5 class="card-title">Available Clusters</h5>
+        <div class="row g-3">
+            {% for cat, niche_list in clusters.items() %}
+            <div class="col-md-4">
+                <div class="card bg-dark border-secondary">
+                    <div class="card-header"><strong>{{ cat | title }}</strong> <span class="badge bg-secondary">{{ niche_list | length }} niches</span></div>
+                    <div class="card-body p-2">
+                        {% for n in niche_list[:8] %}
+                        <span class="badge badge-niche me-1 mb-1">{{ n | replace("_"," ") | title }}</span>
+                        {% endfor %}
+                        {% if niche_list | length > 8 %}
+                        <span class="badge badge-niche me-1 mb-1">+{{ niche_list | length - 8 }} more</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('autoForm').addEventListener('submit', function(){
+    const btn = document.getElementById('autoBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Running…';
+});
+
+// Disable category cluster when niche cluster is selected and vice versa
+document.getElementById('nicheClusterAutoSelect').addEventListener('change', function() {
+    document.getElementById('catClusterSelect').disabled = !!this.value;
+    if (this.value) document.getElementById('catClusterSelect').value = '';
+});
+document.getElementById('catClusterSelect').addEventListener('change', function() {
+    document.getElementById('nicheClusterAutoSelect').disabled = !!this.value;
+    if (this.value) document.getElementById('nicheClusterAutoSelect').value = '';
+});
+</script>
+{% endblock %}

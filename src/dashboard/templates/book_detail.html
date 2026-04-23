@@ -1,0 +1,1877 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} — Book Detail{% endblock %}
+{% block extra_head %}
+<style>
+    .meta-label { font-size: .72rem; text-transform: uppercase; color: #9ea7b8; font-weight: 600; letter-spacing: .03em; }
+    .meta-value { font-size: .92rem; }
+    .pdf-viewer { width: 100%; height: 580px; border: 1px solid #2d3240; border-radius: .5rem; }
+    .keyword-badge { background: #2d3240; color: #B8C5D8; border-radius: 1rem; padding: .2rem .65rem; font-size: .78rem; display: inline-block; margin: 2px; }
+    .copyable { cursor: pointer; position: relative; transition: background .15s; }
+    .copyable:hover { background: #2d3240; border-radius: .3rem; }
+    .copy-toast { position: fixed; bottom: 2rem; right: 2rem; z-index: 9999; }
+    .step-number { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pbf-gold); color: var(--pbf-navy); font-weight: 800; font-size: .82rem; margin-right: .6rem; flex-shrink: 0; }
+    .step-card { background: #141820; border: 1px solid #2d3240; border-radius: .5rem; padding: .8rem 1rem; margin-bottom: .6rem; transition: border-color .15s; }
+    .step-card:hover { border-color: #3d4560; }
+    .step-card .step-row { display: flex; align-items: flex-start; }
+    .step-card .step-row p { margin-bottom: 0; }
+    .section-card { background: #141820; border: 1px solid #2d3240; border-radius: .6rem; overflow: hidden; }
+    .section-card .card-header { background: var(--pbf-navy); border-bottom: 2px solid var(--pbf-gold); padding: .6rem 1rem; }
+    .section-card h6 { color: var(--pbf-gold); font-weight: 700; margin: 0; font-size: .9rem; }
+    .disclosure-box { background: #111318; border: 1px solid #2d3240; border-radius: .4rem; padding: .7rem; font-family: 'SF Mono', monospace; font-size: .75rem; white-space: pre-wrap; max-height: 150px; overflow-y: auto; }
+    .copy-field { background: #111318; border: 1px solid #2d3240; border-radius: .4rem; padding: .45rem .7rem; font-size: .88rem; }
+    .copy-field:hover { border-color: var(--pbf-gold); }
+    .guide-badge { font-size: .68rem; padding: .12rem .45rem; border-radius: .3rem; font-weight: 700; }
+    .guide-badge-yes { background: #2E7D32; color: #fff; }
+    .guide-badge-no { background: #C62828; color: #fff; }
+    .guide-badge-later { background: #E65100; color: #fff; }
+    .pricing-table td, .pricing-table th { padding: .3rem .5rem; font-size: .82rem; }
+    .timeline-note { background: #1a1d28; border-left: 3px solid var(--pbf-gold); padding: .5rem .7rem; border-radius: 0 .3rem .3rem 0; font-size: .82rem; }
+    .tab-pane { padding-top: 1rem; }
+    .info-row { display: flex; justify-content: space-between; padding: .35rem 0; border-bottom: 1px solid #1d2130; }
+    .info-row:last-child { border-bottom: none; }
+    .info-row .meta-label { margin-bottom: 0; min-width: 100px; }
+
+    /* Cover Editor */
+    .ce-panel { background: #141820; border: 1px solid #2d3240; border-radius: .6rem; }
+    .ce-panel .card-header { background: var(--pbf-navy); border-bottom: 2px solid var(--pbf-gold); padding: .6rem 1rem; }
+    .ce-preview { background: #0d0f14; border: 1px solid #2d3240; border-radius: .5rem; overflow: hidden; text-align: center; padding: 1rem; min-height: 300px; position: relative; }
+    .ce-preview img { max-width: 100%; max-height: 460px; border-radius: .3rem; transition: opacity .3s; }
+    .ce-preview .ce-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.7); border-radius: .5rem; }
+    .ce-field label { font-size: .72rem; text-transform: uppercase; color: #9ea7b8; font-weight: 600; letter-spacing: .03em; margin-bottom: .2rem; }
+    .ce-field input, .ce-field select, .ce-field textarea { background: #111318; border: 1px solid #2d3240; color: #e0e6f0; border-radius: .4rem; padding: .4rem .6rem; font-size: .85rem; width: 100%; }
+    .ce-field input:focus, .ce-field select:focus, .ce-field textarea:focus { border-color: var(--pbf-gold); outline: none; box-shadow: 0 0 0 2px rgba(240,180,41,.15); }
+    .ce-field input[type="color"] { height: 36px; padding: 2px; cursor: pointer; }
+    .ce-field input[type="range"] { padding: 0; background: transparent; }
+    .ce-actions .btn { font-size: .82rem; }
+    .ce-status { font-size: .78rem; padding: .4rem .7rem; border-radius: .4rem; display: none; }
+    .ce-status.show { display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ── HEADER ── -->
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        {% if in_review %}
+        <li class="breadcrumb-item"><a href="/review">Review Queue</a></li>
+        {% else %}
+        <li class="breadcrumb-item"><a href="/uploaded">Uploaded</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active">{{ book.title }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <h2 class="mb-1">{{ book.title }}</h2>
+        {% if book.subtitle %}<p class="text-muted mb-0" style="font-size: .95rem;">{{ book.subtitle }}</p>{% endif %}
+        <div class="d-flex gap-2 mt-2 flex-wrap">
+            <span class="badge badge-niche">{{ book.niche | title }}</span>
+            <span class="badge bg-info text-dark">{{ book.puzzle_type | replace("_"," ") | title }}</span>
+            <span class="badge bg-secondary">${{ book.price }}</span>
+            {% if book.status == 'success' %}<span class="badge bg-success">Build Passed</span>
+            {% elif book.status == 'failed' %}<span class="badge bg-danger">Build Failed</span>
+            {% else %}<span class="badge bg-secondary">{{ book.status }}</span>{% endif %}
+        </div>
+    </div>
+    {% if in_review %}
+    <div class="d-flex gap-2">
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#uploadModal">
+            <i class="bi bi-cloud-upload me-1"></i>Upload
+        </button>
+        <form method="POST" action="/mark-uploaded/{{ book.folder }}">
+            <button type="submit" class="btn btn-outline-success" title="Move to Uploaded (no marketplace upload)">
+                <i class="bi bi-check2-circle me-1"></i>Mark Uploaded
+            </button>
+        </form>
+    </div>
+    {% else %}
+    <span class="badge bg-success fs-6 p-2"><i class="bi bi-check-circle me-1"></i>Uploaded</span>
+    {% endif %}
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TWO-COLUMN: Previews + Metadata                          -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="row g-4 mb-4">
+    <!-- LEFT: PDF Viewers -->
+    <div class="col-lg-7">
+        {% if book.has_interior %}
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <strong class="small"><i class="bi bi-file-pdf me-2"></i>Interior PDF</strong>
+                <a href="/book/{{ book.folder }}/file/interior.pdf" class="btn btn-sm btn-outline-primary py-0" target="_blank">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Open
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <iframe src="/book/{{ book.folder }}/file/interior.pdf" class="pdf-viewer"></iframe>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if book.has_cover %}
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <strong class="small"><i class="bi bi-image me-2"></i>Cover PDF</strong>
+                <a href="/book/{{ book.folder }}/file/cover.pdf" class="btn btn-sm btn-outline-primary py-0" target="_blank">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Open
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <iframe src="/book/{{ book.folder }}/file/cover.pdf" class="pdf-viewer" style="height: 380px;"></iframe>
+            </div>
+        </div>
+        {% endif %}
+        {% if book.has_cover_jpg %}
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <strong class="small"><i class="bi bi-file-earmark-image me-2"></i>Cover JPG</strong>
+                <a href="/book/{{ book.folder }}/file/cover.jpg" class="btn btn-sm btn-outline-primary py-0" target="_blank" download>
+                    <i class="bi bi-download me-1"></i>Download
+                </a>
+            </div>
+            <div class="card-body p-2 text-center">
+                <img src="/book/{{ book.folder }}/file/cover.jpg" alt="Cover JPG" style="max-height: 380px; max-width: 100%; border-radius: 4px;">
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- RIGHT: Book Metadata (Single Panel) -->
+    <div class="col-lg-5">
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-header py-2"><strong class="small"><i class="bi bi-clipboard-data me-2"></i>KDP Copy-Paste Fields</strong>
+                <span class="text-muted ms-2" style="font-size: .72rem;">Click any field to copy</span>
+            </div>
+            <div class="card-body pt-2 pb-3">
+                <!-- Title -->
+                <div class="meta-label mt-1">Title</div>
+                <div class="copy-field copyable mb-2" onclick="copyText(this)" title="Click to copy">{{ book.title }}</div>
+
+                <!-- Subtitle -->
+                <div class="meta-label">Subtitle</div>
+                <div class="copy-field copyable mb-2" onclick="copyText(this)" title="Click to copy">{{ book.subtitle or '—' }}</div>
+
+                <!-- Description -->
+                <div class="meta-label">Description</div>
+                <div class="copy-field copyable mb-2" onclick="copyText(this)" title="Click to copy" style="white-space: pre-wrap; max-height: 160px; overflow-y: auto; font-size: .82rem;">{{ book.description or '—' }}</div>
+
+                <!-- Keywords (editable in review) -->
+                <div class="meta-label d-flex align-items-center gap-2">
+                    Keywords <span class="text-muted" style="text-transform: none; font-weight: 400;">(7 slots)</span>
+                    {% if in_review %}
+                    <button class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:.65rem;" onclick="toggleKeywordEdit()" id="kwEditBtn">
+                        <i class="bi bi-pencil me-1"></i>Edit
+                    </button>
+                    {% endif %}
+                </div>
+                <!-- Read-only keyword display -->
+                <div id="kwDisplay" class="mb-2">
+                    {% if book.keywords %}
+                    {% for kw in book.keywords.split('\n') %}
+                    {% if kw.strip() %}
+                    {% set kw_clean = kw.strip() %}
+                    {% if kw_clean[0:1].isdigit() and '. ' in kw_clean %}
+                    {% set kw_clean = kw_clean.split('. ', 1)[1].strip() %}
+                    {% endif %}
+                    <span class="keyword-badge copyable" onclick="copyText(this)" title="Click to copy">{{ kw_clean }}</span>
+                    {% endif %}
+                    {% endfor %}
+                    {% else %}
+                    <span class="text-muted small">—</span>
+                    {% endif %}
+                </div>
+                {% if in_review %}
+                <!-- Editable keyword panel (hidden by default) -->
+                <div id="kwEditor" class="mb-2" style="display:none;">
+                    <div id="kwList"></div>
+                    <div class="d-flex gap-2 mt-2">
+                        <input type="text" id="kwNewInput" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Add keyword (max 50 chars)" maxlength="50" style="max-width:320px;">
+                        <button class="btn btn-sm btn-outline-success flex-shrink-0" onclick="addKeyword()"><i class="bi bi-plus-lg me-1"></i>Add</button>
+                    </div>
+                    <div class="d-flex gap-2 mt-2">
+                        <button class="btn btn-sm btn-warning" onclick="saveKeywords()"><i class="bi bi-check-lg me-1"></i>Save</button>
+                        <button class="btn btn-sm btn-secondary" onclick="toggleKeywordEdit()">Cancel</button>
+                    </div>
+                    <div id="kwStatus" class="small mt-1"></div>
+                </div>
+                {% endif %}
+
+                <!-- Categories -->
+                {% if book.categories %}
+                <div class="meta-label">Categories</div>
+                <div class="copy-field copyable mb-2" onclick="copyText(this)" title="Click to copy" style="font-size: .82rem; white-space: pre-wrap;">{{ book.categories }}</div>
+                {% endif %}
+
+                <!-- Series Name -->
+                <div class="meta-label">Series Name</div>
+                <div class="copy-field copyable mb-2" onclick="copyText(this)" title="Click to copy">{{ book.series_name }}</div>
+
+                <!-- AI Disclosure -->
+                <div class="meta-label">AI Disclosure</div>
+                {% if book.disclosure %}
+                <div class="disclosure-box copyable mb-2" onclick="copyText(this)" title="Click to copy">{{ book.disclosure }}</div>
+                {% else %}
+                <div class="disclosure-box copyable mb-2" onclick="copyText(this)" title="Click to copy">Interior: Puzzles generated using proprietary algorithms. Metadata (title, description, keywords) assisted by AI language model. Cover: Background artwork created with AI image generation (Stable Diffusion XL). Typography and layout applied programmatically. Published by SharpMind Press.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Settings (non-copyable reference info) -->
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-header py-2"><strong class="small"><i class="bi bi-info-circle me-2"></i>Book Details</strong></div>
+            <div class="card-body py-2">
+                <div class="info-row"><span class="meta-label">Author</span><span class="meta-value">SharpMind Press</span></div>
+                <div class="info-row"><span class="meta-label">Language</span><span class="meta-value">English</span></div>
+                <div class="info-row"><span class="meta-label">Price</span><span class="meta-value">${{ book.price }}</span></div>
+                <div class="info-row"><span class="meta-label">Royalty</span><span class="meta-value">60%</span></div>
+                <div class="info-row"><span class="meta-label">Trim Size</span><span class="meta-value">8.5 × 11 in</span></div>
+                <div class="info-row"><span class="meta-label">Paper</span><span class="meta-value">White</span></div>
+                <div class="info-row"><span class="meta-label">Bleed</span><span class="meta-value">No bleed</span></div>
+                <div class="info-row"><span class="meta-label">ISBN</span><span class="meta-value">Free KDP ISBN</span></div>
+                <div class="info-row"><span class="meta-label">Territories</span><span class="meta-value">Worldwide</span></div>
+                <div class="info-row"><span class="meta-label">Created</span><span class="meta-value">{{ book.created_at or '—' }}</span></div>
+                <div class="info-row"><span class="meta-label">Folder</span><span class="meta-value small text-muted">{{ book.folder }}</span></div>
+            </div>
+        </div>
+
+        {% if book.cover_recommendation %}
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-header py-2"><strong class="small"><i class="bi bi-palette me-2"></i>Cover Notes</strong></div>
+            <div class="card-body py-2">
+                <p class="small text-muted mb-0" style="white-space: pre-wrap;">{{ book.cover_recommendation }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Files -->
+        <div class="card bg-dark border-secondary mb-3">
+            <div class="card-header py-2"><strong class="small"><i class="bi bi-folder2-open me-2"></i>Files</strong></div>
+            <div class="card-body py-2">
+                <ul class="list-unstyled mb-0 small">
+                    {% if book.has_interior %}
+                    <li class="mb-1"><i class="bi bi-file-pdf text-danger me-2"></i><a href="/book/{{ book.folder }}/file/interior.pdf" target="_blank">interior.pdf</a></li>
+                    {% endif %}
+                    {% if book.has_cover %}
+                    <li class="mb-1"><i class="bi bi-file-pdf text-info me-2"></i><a href="/book/{{ book.folder }}/file/cover.pdf" target="_blank">cover.pdf</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- COVER EDITOR                                             -->
+<!-- ══════════════════════════════════════════════════════════ -->
+{% if in_review %}
+<div class="ce-panel mb-4" id="coverEditor">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0" style="color: var(--pbf-gold); font-weight: 700; font-size: .9rem;">
+            <i class="bi bi-brush me-2"></i>Cover Editor
+        </h6>
+        <button class="btn btn-sm btn-outline-light py-0" type="button" data-bs-toggle="collapse" data-bs-target="#ceBody">
+            <i class="bi bi-chevron-down"></i>
+        </button>
+    </div>
+    <div class="collapse show" id="ceBody">
+        <div class="card-body p-3">
+            <div class="row g-3">
+                <!-- LEFT: Cover Preview -->
+                <div class="col-lg-5">
+                    <div class="ce-preview" id="cePreview">
+                        {% if book.cover_png %}
+                        <img src="/book/{{ book.folder }}/file/{{ book.cover_png }}" alt="Cover" id="cePreviewImg">
+                        {% else %}
+                        <div class="text-muted py-5"><i class="bi bi-image" style="font-size: 3rem;"></i><br>No cover image</div>
+                        {% endif %}
+                        <div class="ce-loading" id="ceLoading" style="display:none;">
+                            <div class="text-center">
+                                <div class="spinner-border text-warning mb-2" role="status"></div>
+                                <div class="text-light small" id="ceLoadingText">Regenerating cover...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ce-status mt-2" id="ceStatus"></div>
+                </div>
+
+                <!-- RIGHT: Editor Controls -->
+                <div class="col-lg-7">
+                    <div class="row g-2">
+                        <!-- Text Fields -->
+                        <div class="col-12 d-flex justify-content-between align-items-center">
+                            <span class="small text-muted"><i class="bi bi-card-text me-1"></i>Book Details</span>
+                            <button type="button" class="btn btn-link btn-sm py-0 px-0 text-muted" style="font-size:.75rem;" onclick="ceResetFieldDefaults()"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+                        </div>
+                        <div class="col-12 ce-field">
+                            <label for="ceTitle">Title</label>
+                            <input type="text" id="ceTitle" value="{{ book.title }}" maxlength="200">
+                        </div>
+                        <div class="col-12 ce-field">
+                            <label for="ceSubtitle">Subtitle</label>
+                            <input type="text" id="ceSubtitle" value="{{ book.subtitle or '' }}" maxlength="200">
+                        </div>
+                        <div class="col-md-6 ce-field">
+                            <label for="ceAuthor">Author</label>
+                            <input type="text" id="ceAuthor" value="SharpMind Press">
+                        </div>
+                        <div class="col-md-6 ce-field">
+                            <label for="ceBadge">Badge Label</label>
+                            <input type="text" id="ceBadge" value="" placeholder="Auto">
+                        </div>
+
+                        <!-- Visual Controls -->
+                        <div class="col-md-4 ce-field">
+                            <label for="ceTierColor">Tier Color</label>
+                            <input type="color" id="ceTierColor" value="#1A5276">
+                        </div>
+                        <div class="col-md-4 ce-field">
+                            <label for="ceLayout">Layout</label>
+                            <select id="ceLayout">
+                                <option value="framed">Branded Frame</option>
+                                <option value="full_bleed">Full Bleed</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 ce-field">
+                            <label for="ceImageStyle">Image Style</label>
+                            <select id="ceImageStyle">
+                                <option value="iconic">Iconic</option>
+                                <option value="scenic">Scenic</option>
+                                <option value="abstract">Abstract</option>
+                                <option value="pattern">Pattern</option>
+                            </select>
+                        </div>
+                        <div class="col-12 ce-field">
+                            <label for="ceTint">Tint Opacity: <span id="ceTintVal">0.15</span></label>
+                            <input type="range" id="ceTint" min="0" max="1" step="0.05" value="0.15">
+                        </div>
+
+                        <!-- Layout section -->
+                        <div class="col-12 mt-1">
+                            <hr class="border-secondary my-1">
+                            <p class="small text-muted mb-2"><i class="bi bi-layout-text-sidebar-reverse me-1"></i>Layout</p>
+                        </div>
+                        <div class="col-12">
+                            <div class="border border-secondary rounded p-2 mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="text-muted small fw-bold" style="letter-spacing:.06em;">📐 POSITION &amp; SIZE</div>
+                                    <button type="button" class="btn btn-link btn-sm py-0 px-1 text-muted" style="font-size:.7rem;" onclick="ceResetPositionSize()"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+                                </div>
+                                <!-- IMAGE -->
+                                <div class="d-flex align-items-center gap-2 mb-2 mt-1">
+                                    <span class="fw-bold text-white" style="font-size:.78rem;letter-spacing:.07em;flex-shrink:0;">IMAGE</span>
+                                    <hr class="flex-fill border-secondary my-0">
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Image Scale</label>
+                                    <input type="range" class="form-range flex-fill" min="0.5" max="1.5" step="0.05" value="1.0" id="ceImageScale">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceImageScaleVal">1.00&times;</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Image X</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.25" max="0.25" step="0.01" value="0" id="ceImageX">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceImageXVal">0%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Image Y</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.25" max="0.25" step="0.01" value="0" id="ceImageY">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceImageYVal">0%</span>
+                                </div>
+                                <!-- BADGE -->
+                                <div class="d-flex align-items-center gap-2 mb-2 mt-2">
+                                    <span class="fw-bold text-white" style="font-size:.78rem;letter-spacing:.07em;flex-shrink:0;">BADGE</span>
+                                    <hr class="flex-fill border-secondary my-0">
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Badge Y</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.5" max="0.5" step="0.05" value="0" id="ceBadgeY">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceBadgeYVal">0%</span>
+                                </div>
+                                <!-- TITLE -->
+                                <div class="d-flex align-items-center gap-2 mb-2 mt-2">
+                                    <span class="fw-bold text-white" style="font-size:.78rem;letter-spacing:.07em;flex-shrink:0;">TITLE</span>
+                                    <hr class="flex-fill border-secondary my-0">
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Title Size</label>
+                                    <input type="range" class="form-range flex-fill" min="0.5" max="1.5" step="0.05" value="1.0" id="ceTitleScale">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceTitleScaleVal">1.00&times;</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Title X</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.25" max="0.25" step="0.01" value="0" id="ceTitleX">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceTitleXVal">0%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Title Y</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.3" max="0.3" step="0.01" value="0" id="ceTitleY">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceTitleYVal">0%</span>
+                                </div>
+                                <!-- SUBTITLE -->
+                                <div class="d-flex align-items-center gap-2 mb-2 mt-2">
+                                    <span class="fw-bold text-white" style="font-size:.78rem;letter-spacing:.07em;flex-shrink:0;">SUBTITLE</span>
+                                    <hr class="flex-fill border-secondary my-0">
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Sub Size</label>
+                                    <input type="range" class="form-range flex-fill" min="0.5" max="1.5" step="0.05" value="1.0" id="ceSubScale">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSubScaleVal">1.00&times;</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Sub X</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.25" max="0.25" step="0.01" value="0" id="ceSubX">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSubXVal">0%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Sub Y</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.3" max="0.3" step="0.01" value="0" id="ceSubY">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSubYVal">0%</span>
+                                </div>
+                                <!-- SPINE -->
+                                <div class="d-flex align-items-center gap-2 mb-2 mt-2">
+                                    <span class="fw-bold text-white" style="font-size:.78rem;letter-spacing:.07em;flex-shrink:0;">SPINE</span>
+                                    <hr class="flex-fill border-secondary my-0">
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Scale</label>
+                                    <input type="range" class="form-range flex-fill" min="0.4" max="1.5" step="0.05" value="1.0" id="ceSpineScale">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSpineScaleVal">1.00&times;</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Topic X</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.4" max="0.4" step="0.01" value="0" id="ceSpineTitleX">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSpineTitleXVal">0%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Topic Y</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.4" max="0.4" step="0.01" value="0" id="ceSpineTitleY">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSpineTitleYVal">0%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Sub X</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.4" max="0.4" step="0.01" value="0" id="ceSpineSubX">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSpineSubXVal">0%</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-0">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Sub Y</label>
+                                    <input type="range" class="form-range flex-fill" min="-0.4" max="0.4" step="0.01" value="0" id="ceSpineSubY">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSpineSubYVal">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Image Color Grade Controls — full Lightroom-style editor -->
+                        <div class="col-12 mt-1">
+                            <hr class="border-secondary my-1">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <p class="small text-muted mb-0"><i class="bi bi-sliders me-1"></i>Image Color Grade</p>
+                                <button type="button" class="btn btn-link btn-sm py-0 px-0 text-muted" style="font-size:.75rem;" onclick="ceResetGrade()"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset All</button>
+                            </div>
+                        </div>
+
+                        <!-- TONE -->
+                        <div class="col-12">
+                            <div class="border border-secondary rounded p-2 mb-2">
+                                <div class="text-muted small fw-bold mb-2" style="letter-spacing:.06em;">⬛ TONE</div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Brightness</label>
+                                    <input type="range" class="form-range flex-fill" min="0.5" max="2.0" step="0.05" value="1.0" id="ceBrightness">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceBrightnessVal">1.00</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Contrast</label>
+                                    <input type="range" class="form-range flex-fill" min="0.5" max="2.0" step="0.05" value="1.0" id="ceContrast">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceContrastVal">1.00</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-0">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Saturation</label>
+                                    <input type="range" class="form-range flex-fill" min="0.0" max="2.0" step="0.05" value="1.0" id="ceSaturation">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceSaturationVal">1.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- COLOR -->
+                        <div class="col-12">
+                            <div class="border border-secondary rounded p-2 mb-2">
+                                <div class="text-muted small fw-bold mb-2" style="letter-spacing:.06em;">🎨 COLOR</div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Hue Shift</label>
+                                    <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0" id="ceHue">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceHueLabel">0°</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-0">
+                                    <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Temperature</label>
+                                    <input type="range" class="form-range flex-fill" min="-100" max="100" step="1" value="0" id="ceTemp">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;" id="ceTempLabel">—</span>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1" style="padding-left:90px;">
+                                    <span class="text-muted" style="font-size:.65rem;">❄ Cool</span>
+                                    <span class="text-muted" style="font-size:.65rem;">Neutral</span>
+                                    <span class="text-muted" style="font-size:.65rem;">Warm ☀</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- HSL CHANNELS -->
+                        <div class="col-12">
+                            <div class="border border-secondary rounded p-2 mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="text-muted small fw-bold" style="letter-spacing:.06em;">🌈 HSL CHANNELS</div>
+                                    <button type="button" class="btn btn-link btn-sm py-0 px-1 text-muted" style="font-size:.7rem;" onclick="ceToggleChannels()" id="ceChToggle">show</button>
+                                </div>
+                                <div id="ceChannels" style="display:none;">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="small fw-bold" style="width:60px;flex-shrink:0;color:#e55;">Reds</span>
+                                        <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0" id="ceCH_R">
+                                        <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;font-size:.65rem;" id="ceCH_RLabel">0°</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="small fw-bold" style="width:60px;flex-shrink:0;color:#f83;">Oranges</span>
+                                        <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0" id="ceCH_Or">
+                                        <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;font-size:.65rem;" id="ceCH_OrLabel">0°</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="small fw-bold" style="width:60px;flex-shrink:0;color:#dd2;">Yellows</span>
+                                        <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0" id="ceCH_Y">
+                                        <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;font-size:.65rem;" id="ceCH_YLabel">0°</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="small fw-bold" style="width:60px;flex-shrink:0;color:#3a6;">Greens</span>
+                                        <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0" id="ceCH_G">
+                                        <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;font-size:.65rem;" id="ceCH_GLabel">0°</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="small fw-bold" style="width:60px;flex-shrink:0;color:#3cd;">Aquas</span>
+                                        <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0" id="ceCH_C">
+                                        <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;font-size:.65rem;" id="ceCH_CLabel">0°</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="small fw-bold" style="width:60px;flex-shrink:0;color:#36d;">Blues</span>
+                                        <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0" id="ceCH_B">
+                                        <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;font-size:.65rem;" id="ceCH_BLabel">0°</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="small fw-bold" style="width:60px;flex-shrink:0;color:#93e;">Purples</span>
+                                        <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0" id="ceCH_P">
+                                        <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;font-size:.65rem;" id="ceCH_PLabel">0°</span>
+                                    </div>
+                                    <p class="text-muted mb-0 mt-1" style="font-size:.68rem;">Shifts only pixels of that colour — preview updates on Save.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="col-12 ce-actions mt-2">
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-warning" onclick="ceRegenCover(false)" id="btnRegenCover">
+                                    <i class="bi bi-check-circle me-1"></i>Save Cover Changes
+                                </button>
+                                <button class="btn btn-outline-warning" onclick="ceRegenCover(true)" id="btnNewArt">
+                                    <i class="bi bi-stars me-1"></i>New Art + Cover
+                                </button>
+                                <button class="btn btn-outline-info" onclick="cePickLibrary()" id="btnLibraryArt">
+                                    <i class="bi bi-images me-1"></i>Library Art
+                                </button>
+                                <button class="btn btn-outline-info" onclick="ceRegenInterior()" id="btnRegenInt">
+                                    <i class="bi bi-puzzle me-1"></i>Regenerate Interior
+                                </button>
+                                <button class="btn btn-outline-success" onclick="ceRegenBook()" id="btnRegenBook">
+                                    <i class="bi bi-arrow-clockwise me-1"></i>Regenerate Entire Book
+                                </button>
+                                <button class="btn {% if book.has_cover_jpg %}btn-success{% else %}btn-outline-success{% endif %}" onclick="ceGenerateJpg(this)" id="btnGenJpg">
+                                    <i class="bi bi-file-earmark-image me-1"></i>Generate JPG Cover
+                                </button>
+                            </div>
+                            <div class="mt-2 small text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Edits preview in real-time.
+                                <strong>Save Cover Changes</strong> writes the final PDFs.
+                                <strong>New Art + Cover</strong> generates fresh SDXL art (takes longer).
+                                <strong>Library Art</strong> replaces cover art with a library image.
+                                <strong>Regenerate Entire Book</strong> creates a brand new book from scratch.
+                                <strong>Generate JPG Cover</strong> creates a high-quality JPEG from the current cover.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- BUILD WARNINGS (if any)                                  -->
+<!-- ══════════════════════════════════════════════════════════ -->
+{% if book.build_warnings %}
+<div class="card mb-4" style="background: #1a1708; border: 1px solid #856404; border-radius: .6rem;">
+    <div class="card-header py-2" style="background: #332d0b; border-bottom: 2px solid #856404;">
+        <strong class="small">
+            <i class="bi bi-exclamation-triangle me-2" style="color: #ffc107;"></i>Build Warnings
+            <span class="badge ms-2" style="background: #856404;">{{ book.build_warnings|length }}</span>
+        </strong>
+    </div>
+    <div class="card-body py-2">
+        {% for warning in book.build_warnings %}
+        <div class="d-flex align-items-start mb-1 p-2" style="background: #1a1d28; border-radius: .4rem; border-left: 3px solid #ffc107;">
+            <span class="badge me-2 flex-shrink-0" style="background: #856404; font-size: .62rem;">WARNING</span>
+            <span class="small">{{ warning }}</span>
+        </div>
+        {% endfor %}
+        {% set has_fallback = book.build_warnings | select('search', 'fallback|Fallback') | list | length > 0 %}
+        {% if has_fallback %}
+        <p class="small text-muted mt-2 mb-0">
+            <i class="bi bi-info-circle me-1"></i>
+            Content generated with fallback may have lower variety. Use <strong>Regenerate Interior</strong> to retry with Ollama.
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- CONTENT VERIFICATION (full width)                        -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="card mb-4" style="background: #141820; border: 1px solid {% if book.review_passed is true %}#2E7D32{% elif book.review_passed is false %}#C62828{% else %}#2d3240{% endif %}; border-radius: .6rem;">
+    <div class="card-header py-2 d-flex justify-content-between align-items-center"
+         style="background: {% if book.review_passed is true %}#1B3A1B{% elif book.review_passed is false %}#3A1B1B{% else %}var(--pbf-navy){% endif %}; border-bottom: 2px solid {% if book.review_passed is true %}#2E7D32{% elif book.review_passed is false %}#C62828{% else %}var(--pbf-gold){% endif %};">
+        <strong class="small">
+            <i class="bi bi-shield-check me-2"></i>Content Verification
+            {% if book.review_passed is true %}<span class="badge bg-success ms-2">PASSED</span>
+            {% elif book.review_passed is false %}<span class="badge bg-danger ms-2">ISSUES FOUND</span>
+            {% else %}<span class="badge bg-secondary ms-2">NOT RUN</span>{% endif %}
+        </strong>
+        <form method="POST" action="/verify/{{ book.folder }}" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-outline-warning py-0">
+                <i class="bi bi-arrow-repeat me-1"></i>{% if book.review %}Re-Verify{% else %}Run Verification{% endif %}
+            </button>
+        </form>
+        {% if book.review and not book.review_passed %}
+        <form method="POST" action="/fix/{{ book.folder }}" class="d-inline ms-2">
+            <button type="submit" class="btn btn-sm btn-outline-info py-0" title="Auto-fix all fixable issues, then re-verify">
+                <i class="bi bi-wrench me-1"></i>Fix Issues
+            </button>
+        </form>
+        {% endif %}
+        <form method="POST" action="/regenerate-interior/{{ book.folder }}" class="d-inline ms-2"
+              onsubmit="return confirm('Regenerate all puzzles and interior PDF? The cover will be kept.');">
+            <button type="submit" class="btn btn-sm btn-outline-success py-0" title="Re-generate puzzles and interior PDF (keeps cover)">
+                <i class="bi bi-puzzle me-1"></i>Regenerate Interior
+            </button>
+        </form>
+    </div>
+    <div class="card-body py-2">
+        {% if book.review %}
+        <div class="row">
+            <div class="{% if book.repair and book.repair.repairs_made > 0 %}col-md-8{% else %}col-12{% endif %}">
+                <p class="small text-muted mb-2">{{ book.review_summary }}</p>
+                {% if book.review.flags %}
+                <div style="max-height: 220px; overflow-y: auto;">
+                    {% for flag in book.review.flags %}
+                    <div class="d-flex align-items-start mb-1 p-2" style="background: #1a1d28; border-radius: .4rem; border-left: 3px solid {% if flag.severity == 'CRITICAL' %}#C62828{% elif flag.severity == 'WARNING' %}#E65100{% else %}#1565C0{% endif %};">
+                        <span class="badge me-2 flex-shrink-0" style="background: {% if flag.severity == 'CRITICAL' %}#C62828{% elif flag.severity == 'WARNING' %}#E65100{% else %}#1565C0{% endif %}; font-size: .62rem;">{{ flag.severity }}</span>
+                        <div class="small">
+                            <strong>[{{ flag.category }}]</strong> {{ flag.message }}
+                            {% if flag.location %}<br><span class="text-muted">{{ flag.location }}</span>{% endif %}
+                            {% if flag.detail %}<br><span class="text-muted fst-italic">{{ flag.detail }}</span>{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-success small mb-0"><i class="bi bi-check-circle me-1"></i>All checks passed.</p>
+                {% endif %}
+                {% if book.review.ollama_review %}
+                <div class="mt-2 p-2" style="background: #1a1d28; border-radius: .4rem;">
+                    <strong class="small" style="color: var(--pbf-gold);"><i class="bi bi-robot me-1"></i>AI Notes:</strong>
+                    <p class="small text-muted mb-0 mt-1">{{ book.review.ollama_review }}</p>
+                </div>
+                {% endif %}
+            </div>
+            {% if book.repair and book.repair.repairs_made > 0 %}
+            <div class="col-md-4" style="border-left: 1px solid #2d3240;">
+                <strong class="small" style="color: #64B5F6;"><i class="bi bi-wrench me-1"></i>Auto-Repairs ({{ book.repair.repairs_made }})</strong>
+                <div class="mt-1" style="max-height: 200px; overflow-y: auto;">
+                    {% for action in book.repair.actions %}
+                    <div class="small mb-1 p-1" style="background: #1a1d28; border-radius: .3rem; border-left: 2px solid #1565C0;">
+                        <span class="badge bg-info me-1" style="font-size: .58rem;">FIXED</span>
+                        {{ action.description }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if book.repair.unfixable %}
+                <hr class="my-2" style="border-color: #2d3240;">
+                <p class="small text-warning mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Manual Fix Needed:</p>
+                {% for uf in book.repair.unfixable %}
+                <div class="small text-muted mb-1">
+                    <span class="badge" style="background: {% if uf.severity == 'CRITICAL' %}#C62828{% else %}#E65100{% endif %}; font-size: .55rem;">{{ uf.severity }}</span>
+                    {{ uf.message }}
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">
+            <i class="bi bi-info-circle me-1"></i>
+            Click "Run Verification" to scan for banned words, trademarks, metadata quality, and spelling.
+            Issues found will be <strong>auto-repaired</strong> where possible.
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- UPLOAD INSTRUCTIONS — Tabbed per Marketplace             -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="section-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-cloud-upload me-2"></i>Upload Instructions</h6>
+        <button class="btn btn-sm btn-outline-light py-0" type="button" data-bs-toggle="collapse" data-bs-target="#uploadSteps"><i class="bi bi-chevron-down"></i></button>
+    </div>
+    <div class="collapse show" id="uploadSteps">
+        <div class="card-body pt-0 pb-3">
+            <!-- Marketplace tabs -->
+            <ul class="nav nav-tabs nav-fill" style="border-color: #2d3240;">
+                <li class="nav-item"><a class="nav-link active bg-transparent text-light border-secondary" data-bs-toggle="tab" href="#tab-upload-kdp"><i class="bi bi-amazon me-1"></i>Amazon KDP</a></li>
+                <li class="nav-item"><a class="nav-link bg-transparent text-muted border-secondary" data-bs-toggle="tab" href="#tab-upload-etsy"><i class="bi bi-bag-heart me-1"></i>Etsy</a></li>
+                <li class="nav-item"><a class="nav-link bg-transparent text-muted border-secondary" data-bs-toggle="tab" href="#tab-upload-gumroad"><i class="bi bi-shop me-1"></i>Gumroad / Payhip</a></li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- ── Amazon KDP Tab ── -->
+                <div class="tab-pane fade show active" id="tab-upload-kdp">
+                    <p class="small text-muted mt-2 mb-2"><strong>Format:</strong> Separate <strong>interior.pdf</strong> (manuscript) + <strong>cover.pdf</strong> (cover). Both files are in the book's folder.</p>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">1</span>
+                            <div>
+                                <strong>Adjust Cover</strong>
+                                <p class="small text-muted mb-0">Use the <strong>Cover Editor</strong> above to tweak title, colour, tint, or layout. Click <strong>Save Cover Changes</strong> to regenerate. Verify the cover preview looks correct.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">2</span>
+                            <div>
+                                <strong>Verify Build</strong>
+                                <p class="small text-muted mb-0">Scroll to <strong>Build Verification</strong> and click <strong>Run Verification</strong>. Ensure all checks pass (banned words, trademarks, metadata quality). Auto-repairs are applied where possible.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">3</span>
+                            <div>
+                                <strong>Review Interior & Cover</strong>
+                                <p class="small text-muted mb-0">Open the <strong>Interior PDF</strong> and <strong>Cover PDF</strong> previews above. Skim through puzzles, check the title page, solutions section, and cover for any issues.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">4</span>
+                            <div>
+                                <strong>Download Files</strong>
+                                <p class="small text-muted mb-0">Click the <strong>Open PDF</strong> links above to download <strong>interior.pdf</strong> and <strong>cover.pdf</strong> from the book folder. These are the two files KDP needs.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">5</span>
+                            <div>
+                                <strong>Create Paperback on KDP</strong>
+                                <p class="small text-muted mb-0">Go to <strong>KDP Bookshelf → Create → Paperback</strong>. This is the only format for puzzle books (no hardcover/Kindle).</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">6</span>
+                            <div>
+                                <strong>Book Details</strong>
+                                <p class="small text-muted mb-0">Language: <strong>English</strong>. Copy title, subtitle, and description from the fields above. Author: <strong>SharpMind Press</strong>. Fill all <strong>7 keyword slots</strong> — one keyword badge above = one slot.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">7</span>
+                            <div>
+                                <strong>AI Disclosure</strong>
+                                <p class="small text-muted mb-0">Select "<strong>Yes — used AI tools</strong>". Copy the AI Disclosure text from above into the text box.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">8</span>
+                            <div>
+                                <strong>ISBN</strong>
+                                <p class="small text-muted mb-0">Select <strong>"Get a free KDP ISBN"</strong>.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">9</span>
+                            <div>
+                                <strong>Upload Files</strong>
+                                <p class="small text-muted mb-0">Upload <strong>interior.pdf</strong> as manuscript and <strong>cover.pdf</strong> as cover. Paper: <strong>White</strong>, Bleed: <strong>No bleed</strong>. Wait for preflight check to pass, then click "Launch Previewer" to verify.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">10</span>
+                            <div>
+                                <strong>Pricing & Distribution</strong>
+                                <p class="small text-muted mb-0">Territories: <strong>Worldwide</strong>. Price: <strong>${{ book.price or '6.99' }}</strong>. Royalty: <strong>60%</strong>.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">11</span>
+                            <div>
+                                <strong>Series Page</strong>
+                                <p class="small text-muted mb-0">After all niche cluster books are live: <strong>Bookshelf → Series Page → Create</strong>. Name: your Series Name from above. <a href="/strategy#series-table" class="text-info">See Strategy</a></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card" style="border-color: #2E7D32;">
+                        <div class="step-row">
+                            <span class="step-number" style="background: #2E7D32; color: #fff;">12</span>
+                            <div>
+                                <strong>Publish</strong>
+                                <p class="small text-muted mb-0">Click "<strong>Publish Your Paperback Book</strong>". Review takes up to 72 hours. <strong>Do not re-upload or edit during review</strong> — it resets the timer.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card" style="border-color: var(--pbf-gold);">
+                        <div class="step-row">
+                            <span class="step-number" style="background: var(--pbf-gold); color: #1a1e2e;">13</span>
+                            <div>
+                                <strong>Upload or Mark Uploaded in Dashboard</strong>
+                                <p class="small text-muted mb-0">
+                                    Return here and click one of the buttons at the top:
+                                    <br><strong><i class="bi bi-cloud-upload me-1"></i>Upload</strong> — opens the automated Playwright uploader that fills the form on the selected marketplace(s) automatically.
+                                    <span class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Requires pre-login:</span> go to <a href="/platforms" class="text-info">Platforms</a> first and log in to each marketplace — the uploader will fail immediately if your session has expired.
+                                    <br><strong><i class="bi bi-check2-circle me-1"></i>Mark Uploaded</strong> — moves this book from Review Queue to Uploaded <em>without</em> running the automated uploader. Use this after manually uploading on the marketplace website.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Etsy Tab ── -->
+                <div class="tab-pane fade" id="tab-upload-etsy">
+                    <p class="small text-muted mt-2 mb-2"><strong>Format:</strong> Single <strong>interior.pdf</strong> as a digital download. No cover PDF needed — use the <strong>cover image (PNG)</strong> as the listing photo.</p>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">1</span>
+                            <div>
+                                <strong>Adjust Cover</strong>
+                                <p class="small text-muted mb-0">Use the <strong>Cover Editor</strong> above to verify the cover looks attractive as a product thumbnail. Etsy listings live or die by their main photo. Click <strong>Save Cover Changes</strong> if needed.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">2</span>
+                            <div>
+                                <strong>Verify Build</strong>
+                                <p class="small text-muted mb-0">Scroll to <strong>Build Verification</strong> and click <strong>Run Verification</strong>. Ensure all checks pass.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">3</span>
+                            <div>
+                                <strong>Review Interior</strong>
+                                <p class="small text-muted mb-0">Open the <strong>Interior PDF</strong> preview. Etsy buyers print these at home, so ensure puzzles look clean at standard letter size.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">4</span>
+                            <div>
+                                <strong>Download Files</strong>
+                                <p class="small text-muted mb-0">Click the <strong>Open PDF</strong> link above to download <strong>interior.pdf</strong> — this is the digital download file for buyers. Also download the <strong>cover PNG</strong> from the book folder for the listing photo.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">5</span>
+                            <div>
+                                <strong>Create Listing on Etsy</strong>
+                                <p class="small text-muted mb-0">Go to <strong>etsy.com/sell → Add listing → Digital download</strong>.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">6</span>
+                            <div>
+                                <strong>Upload Digital File</strong>
+                                <p class="small text-muted mb-0">Upload <strong>interior.pdf</strong> as the downloadable file. Use the <strong>cover PNG</strong> as the listing photo (main image).</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">7</span>
+                            <div>
+                                <strong>Listing Details</strong>
+                                <p class="small text-muted mb-0">Title: same as KDP title + <strong>"Printable PDF Instant Download"</strong>. Use the description from above. Fill all <strong>13 tag slots</strong> — use KDP keywords + "printable", "PDF", "instant download".</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">8</span>
+                            <div>
+                                <strong>Pricing</strong>
+                                <p class="small text-muted mb-0">Price: <strong>$3.99–$4.99</strong>. Digital products have no print cost — 100% margin minus Etsy fees (~6.5%).</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card" style="border-color: #2E7D32;">
+                        <div class="step-row">
+                            <span class="step-number" style="background: #2E7D32; color: #fff;">9</span>
+                            <div>
+                                <strong>Publish Listing</strong>
+                                <p class="small text-muted mb-0">Click <strong>Publish</strong>. Etsy listings go live immediately. Renewal fee: $0.20 per listing every 4 months.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card" style="border-color: var(--pbf-gold);">
+                        <div class="step-row">
+                            <span class="step-number" style="background: var(--pbf-gold); color: #1a1e2e;">10</span>
+                            <div>
+                                <strong>Mark as Uploaded in Dashboard</strong>
+                                <p class="small text-muted mb-0">
+                                    Return here and click one of the buttons at the top:
+                                    <br><strong><i class="bi bi-cloud-upload me-1"></i>Upload</strong> — opens the automated Playwright uploader that uploads directly to the selected marketplace(s). Use this if automation is configured.
+                                    <br><strong><i class="bi bi-check2-circle me-1"></i>Mark Uploaded</strong> — moves this book from Review Queue to Uploaded <em>without</em> running the automated uploader. Use this after you've manually uploaded on the marketplace website.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Gumroad / Payhip Tab ── -->
+                <div class="tab-pane fade" id="tab-upload-gumroad">
+                    <p class="small text-muted mt-2 mb-2"><strong>Format:</strong> Single <strong>interior.pdf</strong> as a digital download (or bundle multiple PDFs into a ZIP). Use <strong>cover PNG</strong> as the product thumbnail.</p>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">1</span>
+                            <div>
+                                <strong>Adjust Cover</strong>
+                                <p class="small text-muted mb-0">Use the <strong>Cover Editor</strong> above to verify the cover looks compelling as a product image. Click <strong>Save Cover Changes</strong> if needed.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">2</span>
+                            <div>
+                                <strong>Verify Build</strong>
+                                <p class="small text-muted mb-0">Scroll to <strong>Build Verification</strong> and click <strong>Run Verification</strong>. Ensure all checks pass.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">3</span>
+                            <div>
+                                <strong>Review Interior</strong>
+                                <p class="small text-muted mb-0">Open the <strong>Interior PDF</strong> preview. Verify puzzles and solutions render correctly.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">4</span>
+                            <div>
+                                <strong>Download Files</strong>
+                                <p class="small text-muted mb-0">Download <strong>interior.pdf</strong> from the book folder. For bundles (e.g. "5-Book Puzzle Pack"), ZIP multiple interior PDFs together. Also download the <strong>cover PNG</strong> for the product thumbnail.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">5</span>
+                            <div>
+                                <strong>Create Product</strong>
+                                <p class="small text-muted mb-0"><strong>Gumroad:</strong> gumroad.com → New Product → Digital Product. <strong>Payhip:</strong> payhip.com → Add Product → Digital Download.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">6</span>
+                            <div>
+                                <strong>Upload Digital File</strong>
+                                <p class="small text-muted mb-0">Upload <strong>interior.pdf</strong> (or the ZIP bundle) as the deliverable. Set the <strong>cover PNG</strong> as the product cover image.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">7</span>
+                            <div>
+                                <strong>Product Details</strong>
+                                <p class="small text-muted mb-0">Use the same title and description as KDP. Add tags/categories. Highlight "Printable PDF" and "Instant Download" in the description.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-row">
+                            <span class="step-number">8</span>
+                            <div>
+                                <strong>Pricing</strong>
+                                <p class="small text-muted mb-0">Single book: <strong>$3.99–$4.99</strong>. Bundles: <strong>$9.99–$14.99</strong>. Gumroad takes 10% + processing. Payhip takes 5%.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card" style="border-color: #2E7D32;">
+                        <div class="step-row">
+                            <span class="step-number" style="background: #2E7D32; color: #fff;">9</span>
+                            <div>
+                                <strong>Publish Product</strong>
+                                <p class="small text-muted mb-0">Click <strong>Publish</strong>. Products go live immediately. Share the link on social media and your other marketplace listings for cross-promotion.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-card" style="border-color: var(--pbf-gold);">
+                        <div class="step-row">
+                            <span class="step-number" style="background: var(--pbf-gold); color: #1a1e2e;">10</span>
+                            <div>
+                                <strong>Mark as Uploaded in Dashboard</strong>
+                                <p class="small text-muted mb-0">
+                                    Return here and click one of the buttons at the top:
+                                    <br><strong><i class="bi bi-cloud-upload me-1"></i>Upload</strong> — opens the automated Playwright uploader that uploads directly to the selected marketplace(s). Use this if automation is configured.
+                                    <br><strong><i class="bi bi-check2-circle me-1"></i>Mark Uploaded</strong> — moves this book from Review Queue to Uploaded <em>without</em> running the automated uploader. Use this after you've manually uploaded on the marketplace website.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div><!-- tab-content -->
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- REFERENCE: Tabs for Publishing Knowledge Base            -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="section-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-book me-2"></i>Publishing Reference</h6>
+        <button class="btn btn-sm btn-outline-light py-0" type="button" data-bs-toggle="collapse" data-bs-target="#refBody"><i class="bi bi-chevron-down"></i></button>
+    </div>
+    <div class="collapse" id="refBody">
+        <div class="card-body pt-0 pb-3">
+            <!-- Nav tabs -->
+            <ul class="nav nav-tabs nav-fill" style="border-color: #2d3240;">
+                <li class="nav-item"><a class="nav-link active bg-transparent text-light border-secondary" data-bs-toggle="tab" href="#tab-timelines"><i class="bi bi-clock-history me-1"></i>Timelines</a></li>
+                <li class="nav-item"><a class="nav-link bg-transparent text-muted border-secondary" data-bs-toggle="tab" href="#tab-pricing"><i class="bi bi-currency-dollar me-1"></i>Pricing</a></li>
+                <li class="nav-item"><a class="nav-link bg-transparent text-muted border-secondary" data-bs-toggle="tab" href="#tab-legal"><i class="bi bi-shield-check me-1"></i>Legal</a></li>
+                <li class="nav-item"><a class="nav-link bg-transparent text-muted border-secondary" data-bs-toggle="tab" href="#tab-marketplaces"><i class="bi bi-shop me-1"></i>Marketplaces</a></li>
+                <li class="nav-item"><a class="nav-link bg-transparent text-muted border-secondary" data-bs-toggle="tab" href="#tab-rejections"><i class="bi bi-exclamation-triangle me-1"></i>Rejections</a></li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- Timelines Tab -->
+                <div class="tab-pane fade show active" id="tab-timelines">
+                    <table class="table table-sm table-dark pricing-table mb-2">
+                        <thead><tr><th>Milestone</th><th>Timeline</th></tr></thead>
+                        <tbody>
+                            <tr><td>"In Review" on KDP Bookshelf</td><td>Immediately</td></tr>
+                            <tr><td>Goes "Live" on Bookshelf</td><td>Up to <strong>72 hours</strong></td></tr>
+                            <tr><td>Appears on Amazon.com</td><td>Up to <strong>72 hours</strong></td></tr>
+                            <tr><td>Other Amazon sites (UK, DE, CA…)</td><td>Up to <strong>5 business days</strong></td></tr>
+                            <tr><td>Searchable by keyword</td><td><strong>2–14 days</strong></td></tr>
+                            <tr><td>"Also Bought" recommendations</td><td>After first sale + <strong>2–4 weeks</strong></td></tr>
+                        </tbody>
+                    </table>
+                    <div class="timeline-note">
+                        <strong>Tip:</strong> Do NOT edit or re-upload during review — it resets the timer.
+                    </div>
+                </div>
+
+                <!-- Pricing Tab -->
+                <div class="tab-pane fade" id="tab-pricing">
+                    <p class="small text-muted mb-2">Price aggressively — you produce at near-zero cost.</p>
+                    <table class="table table-sm table-dark pricing-table mb-2">
+                        <thead><tr><th>Type</th><th>Your Price</th><th>Competitor</th><th>~Royalty</th></tr></thead>
+                        <tbody>
+                            <tr><td>Standard (100 puzzles)</td><td><strong>${{ book.price or '6.99' }}</strong></td><td>$7.99–$9.99</td><td>~$4.19</td></tr>
+                            <tr><td>Budget (50)</td><td><strong>$4.99</strong></td><td>$5.99–$6.99</td><td>~$2.99</td></tr>
+                            <tr><td>Premium (200)</td><td><strong>$8.99</strong></td><td>$9.99–$12.99</td><td>~$5.39</td></tr>
+                            <tr><td>Large Print (50)</td><td><strong>$5.99</strong></td><td>$6.99–$8.99</td><td>~$3.59</td></tr>
+                            <tr><td>Combo / Variety</td><td><strong>$7.99</strong></td><td>$8.99–$11.99</td><td>~$4.79</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="small text-muted mb-0">Royalty = 60% list price minus ~$2.15 print cost. Always select <strong>all territories</strong> + <strong>60% royalty</strong>.</p>
+                </div>
+
+                <!-- Legal Tab -->
+                <div class="tab-pane fade" id="tab-legal">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <strong class="small" style="color: var(--pbf-gold);">Copyright Position</strong>
+                            <ul class="list-unstyled small mt-1 mb-0">
+                                <li><i class="bi bi-check-circle text-success me-1"></i>Puzzle grids → <strong>copyrightable</strong> (your algorithms)</li>
+                                <li><i class="bi bi-check-circle text-success me-1"></i>Cover images → <strong>commercially usable</strong> (SDXL on your hardware)</li>
+                                <li><i class="bi bi-exclamation-circle text-warning me-1"></i>AI metadata → <strong>not independently copyrightable</strong></li>
+                                <li><i class="bi bi-check-circle text-success me-1"></i>Selection & arrangement → <strong>copyrightable compilation</strong></li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <strong class="small" style="color: var(--pbf-gold);">Checklist</strong>
+                            <ul class="list-unstyled small mt-1 mb-0">
+                                <li><i class="bi bi-check2-square text-info me-1"></i>AI disclosure in description + KDP question</li>
+                                <li><i class="bi bi-check2-square text-info me-1"></i>Copyright page in interior (auto-generated)</li>
+                                <li><i class="bi bi-check2-square text-info me-1"></i>No trademarks, celebrity names, brands</li>
+                                <li><i class="bi bi-check2-square text-info me-1"></i>Tax interview on KDP (W-9 / W-8BEN)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Marketplaces Tab -->
+                <div class="tab-pane fade" id="tab-marketplaces">
+                    <table class="table table-sm table-dark pricing-table mb-2">
+                        <thead><tr><th>Platform</th><th>Priority</th><th>When</th><th>Notes</th></tr></thead>
+                        <tbody>
+                            <tr><td><strong>Amazon KDP</strong></td><td><span class="guide-badge guide-badge-yes">PRIMARY</span></td><td>Day 1</td><td>85%+ of puzzle book revenue</td></tr>
+                            <tr><td><strong>Etsy</strong></td><td><span class="guide-badge guide-badge-yes">DO IT</span></td><td>After 100 books</td><td>Sell PDF at $3.99–$4.99, 100% margin</td></tr>
+                            <tr><td><strong>Gumroad / Payhip</strong></td><td><span class="guide-badge guide-badge-later">LATER</span></td><td>After 200 books</td><td>Direct-to-consumer, bundles</td></tr>
+                            <tr><td><strong>Kobo / Apple</strong></td><td><span class="guide-badge guide-badge-no">SKIP</span></td><td>Never</td><td>eBook doesn't work for puzzles</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="small text-muted mb-0">
+                        <i class="bi bi-info-circle me-1"></i>See the <strong>Upload Instructions</strong> section above for detailed step-by-step guides for each marketplace.
+                    </p>
+                </div>
+
+                <!-- Rejections Tab -->
+                <div class="tab-pane fade" id="tab-rejections">
+                    <table class="table table-sm table-dark pricing-table mb-0">
+                        <thead><tr><th>Reason</th><th>Fix</th></tr></thead>
+                        <tbody>
+                            <tr><td>Duplicate content</td><td>Each book uses unique seed → unique puzzles. If flagged, change 20%+ of content.</td></tr>
+                            <tr><td>Low-content</td><td>Ensure 50+ pages of puzzles (our minimum is 65 pages).</td></tr>
+                            <tr><td>Cover quality</td><td>Re-export at 300 DPI. Check spine width vs page count.</td></tr>
+                            <tr><td>Missing AI disclosure</td><td>Add disclosure to description AND KDP AI Content question.</td></tr>
+                            <tr><td>Misleading title</td><td>Remove unsupported claims. Match actual puzzle count.</td></tr>
+                            <tr><td>Trademark violation</td><td>Remove brand names, celebrity names, sports teams.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Modal -->
+{% if in_review %}
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content bg-dark">
+        <div class="modal-header border-secondary">
+            <h5 class="modal-title">Upload: {{ book.title }}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form method="POST" action="/upload/{{ book.folder }}">
+            <div class="modal-body">
+                <p class="text-muted mb-2">Select marketplaces:</p>
+                {% set ns = namespace(any_unlogged=false) %}
+                {% for pname, pcfg in settings.get('automation', {}).get('platforms', {}).items() %}
+                {% if pcfg.get('enabled') %}
+                {% set logged_in = platform_sessions.get(pname, {}).get('logged_in', false) %}
+                {% if not logged_in %}{% set ns.any_unlogged = true %}{% endif %}
+                <div class="form-check mb-2 d-flex align-items-center gap-2">
+                    <input class="form-check-input" type="checkbox" name="platforms" value="{{ pname }}"
+                           id="plat_{{ pname }}"
+                           {{ 'checked' if pname in ('amazon_kdp', 'payhip', 'gumroad') else '' }}>
+                    <label class="form-check-label flex-fill" for="plat_{{ pname }}">
+                        {{ pname | replace("_"," ") | title }}
+                    </label>
+                    {% if logged_in %}
+                    <span class="badge bg-success" style="font-size:.7rem;"><i class="bi bi-check-circle me-1"></i>Logged In</span>
+                    {% else %}
+                    <span class="badge bg-danger" style="font-size:.7rem;"><i class="bi bi-x-circle me-1"></i>Not Logged In</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+                {% if ns.any_unlogged %}
+                <div class="alert alert-warning py-2 mt-3 mb-0 small">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    One or more platforms are <strong>not logged in</strong>.
+                    <a href="/platforms" class="alert-link">Go to Platforms</a> and click Login first,
+                    or the upload will fail for those platforms.
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a href="/platforms" class="btn btn-outline-warning btn-sm"><i class="bi bi-plug me-1"></i>Platforms</a>
+                <button type="submit" class="btn btn-success"><i class="bi bi-cloud-upload me-1"></i>Upload Now</button>
+            </div>
+        </form>
+    </div></div>
+</div>
+{% endif %}
+
+{% block extra_scripts %}
+<script>
+function copyText(el) {
+    const text = el.innerText.trim();
+    navigator.clipboard.writeText(text).then(function() {
+        const toast = document.createElement('div');
+        toast.className = 'alert alert-info copy-toast small py-2 px-3';
+        toast.innerHTML = '<i class="bi bi-clipboard-check me-1"></i>Copied!';
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 1500);
+    });
+}
+
+/* ═══════════ Keyword Editor ═══════════ */
+const KW_FOLDER = {{ book.folder | tojson }};
+let _kwEditing = false;
+let _kwList = [];
+
+function toggleKeywordEdit() {
+    _kwEditing = !_kwEditing;
+    document.getElementById('kwDisplay').style.display = _kwEditing ? 'none' : '';
+    document.getElementById('kwEditor').style.display = _kwEditing ? '' : 'none';
+    document.getElementById('kwEditBtn').innerHTML = _kwEditing
+        ? '<i class="bi bi-x-lg me-1"></i>Cancel'
+        : '<i class="bi bi-pencil me-1"></i>Edit';
+    if (_kwEditing) loadKeywords();
+}
+
+function loadKeywords() {
+    fetch('/api/keywords/' + encodeURIComponent(KW_FOLDER))
+        .then(r => r.json())
+        .then(d => { _kwList = d.keywords || []; renderKwList(); });
+}
+
+function renderKwList() {
+    const container = document.getElementById('kwList');
+    container.innerHTML = '';
+    _kwList.forEach(function(kw, i) {
+        const row = document.createElement('div');
+        row.className = 'd-flex align-items-center gap-2 mb-1';
+        row.innerHTML = '<span class="keyword-badge flex-fill" style="font-size:.82rem;">'
+            + (i+1) + '. ' + kw
+            + '</span><button class="btn btn-sm btn-outline-danger py-0 px-1" style="font-size:.65rem;" title="Remove" onclick="removeKeyword(' + i + ')">'
+            + '<i class="bi bi-trash"></i></button>';
+        container.appendChild(row);
+    });
+    const count = document.createElement('div');
+    count.className = 'text-muted small mt-1';
+    count.textContent = _kwList.length + '/7 keyword slots used';
+    if (_kwList.length > 7) count.style.color = '#C62828';
+    container.appendChild(count);
+}
+
+function removeKeyword(idx) {
+    _kwList.splice(idx, 1);
+    renderKwList();
+}
+
+function addKeyword() {
+    const input = document.getElementById('kwNewInput');
+    const val = input.value.trim();
+    if (!val) return;
+    if (_kwList.length >= 7) {
+        document.getElementById('kwStatus').innerHTML = '<span class="text-warning">Maximum 7 keywords allowed.</span>';
+        return;
+    }
+    _kwList.push(val.substring(0, 50));
+    input.value = '';
+    document.getElementById('kwStatus').innerHTML = '';
+    renderKwList();
+}
+
+// Allow Enter key to add keyword
+document.addEventListener('DOMContentLoaded', function() {
+    const inp = document.getElementById('kwNewInput');
+    if (inp) inp.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); addKeyword(); }
+    });
+});
+
+function saveKeywords() {
+    document.getElementById('kwStatus').innerHTML = '<span class="text-info">Saving…</span>';
+    fetch('/api/keywords/' + encodeURIComponent(KW_FOLDER), {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({keywords: _kwList})
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.status === 'ok') {
+            document.getElementById('kwStatus').innerHTML = '<span class="text-success"><i class="bi bi-check-circle me-1"></i>Saved!</span>';
+            // Update read-only display
+            const display = document.getElementById('kwDisplay');
+            display.innerHTML = '';
+            d.keywords.forEach(function(kw) {
+                const badge = document.createElement('span');
+                badge.className = 'keyword-badge copyable';
+                badge.onclick = function() { copyText(this); };
+                badge.title = 'Click to copy';
+                badge.textContent = kw;
+                display.appendChild(badge);
+            });
+            setTimeout(function() { toggleKeywordEdit(); }, 800);
+        } else {
+            document.getElementById('kwStatus').innerHTML = '<span class="text-danger">Error: ' + (d.error || 'unknown') + '</span>';
+        }
+    })
+    .catch(err => {
+        document.getElementById('kwStatus').innerHTML = '<span class="text-danger">Failed: ' + err + '</span>';
+    });
+}
+
+/* ═══════════ Cover Editor ═══════════ */
+const CE_FOLDER = {{ book.folder | tojson }};
+let _cePreviewTimer = null;
+let _cePreviewAbort = null;
+
+function ceCollectPayload() {
+    return {
+        title: document.getElementById('ceTitle').value.trim(),
+        subtitle: document.getElementById('ceSubtitle').value.trim(),
+        author: document.getElementById('ceAuthor').value.trim(),
+        tier_color: document.getElementById('ceTierColor').value,
+        badge_label: document.getElementById('ceBadge').value.trim() || null,
+        tint_opacity: parseFloat(document.getElementById('ceTint').value),
+        cover_layout: document.getElementById('ceLayout').value,
+        image_style: document.getElementById('ceImageStyle').value,
+        title_size_scale: parseFloat(document.getElementById('ceTitleScale').value),
+        subtitle_size_scale: parseFloat(document.getElementById('ceSubScale').value),
+        brightness: parseFloat(document.getElementById('ceBrightness').value),
+        contrast: parseFloat(document.getElementById('ceContrast').value),
+        saturation: parseFloat(document.getElementById('ceSaturation').value),
+        hue_shift: parseFloat(document.getElementById('ceHue').value || 0),
+        temperature: parseFloat(document.getElementById('ceTemp').value || 0),
+        color_channels: {
+            reds:    parseFloat(document.getElementById('ceCH_R').value  || 0),
+            oranges: parseFloat(document.getElementById('ceCH_Or').value || 0),
+            yellows: parseFloat(document.getElementById('ceCH_Y').value  || 0),
+            greens:  parseFloat(document.getElementById('ceCH_G').value  || 0),
+            aquas:   parseFloat(document.getElementById('ceCH_C').value  || 0),
+            blues:   parseFloat(document.getElementById('ceCH_B').value  || 0),
+            purples: parseFloat(document.getElementById('ceCH_P').value  || 0),
+        },
+        layout_overrides: {
+            image_scale:      parseFloat(document.getElementById('ceImageScale').value),
+            image_x_nudge:    parseFloat(document.getElementById('ceImageX').value),
+            image_y_nudge:    parseFloat(document.getElementById('ceImageY').value),
+            badge_y_nudge:    parseFloat(document.getElementById('ceBadgeY').value),
+            spine_text_scale: parseFloat(document.getElementById('ceSpineScale').value),
+            title_x_nudge:    parseFloat(document.getElementById('ceTitleX').value),
+            title_y_nudge:    parseFloat(document.getElementById('ceTitleY').value),
+            subtitle_x_nudge: parseFloat(document.getElementById('ceSubX').value),
+            subtitle_y_nudge: parseFloat(document.getElementById('ceSubY').value),
+            spine_title_x:    parseFloat(document.getElementById('ceSpineTitleX').value),
+            spine_title_y:    parseFloat(document.getElementById('ceSpineTitleY').value),
+            spine_sub_x:      parseFloat(document.getElementById('ceSpineSubX').value),
+            spine_sub_y:      parseFloat(document.getElementById('ceSpineSubY').value),
+        },
+    };
+}
+
+function ceRequestPreview() {
+    // Debounce: wait 400ms after last change before requesting
+    if (_cePreviewTimer) clearTimeout(_cePreviewTimer);
+    _cePreviewTimer = setTimeout(function() { ceDoPreview(); }, 400);
+}
+
+function ceDoPreview() {
+    if (_cePreviewAbort) _cePreviewAbort.abort();
+    _cePreviewAbort = new AbortController();
+
+    var payload = ceCollectPayload();
+    var img = document.getElementById('cePreviewImg');
+    if (!img) return;
+
+    // Light loading indicator (no full overlay — just subtle opacity change)
+    img.style.opacity = '0.6';
+
+    fetch('/api/cover-preview/' + CE_FOLDER, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload),
+        signal: _cePreviewAbort.signal,
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.preview) {
+            img.src = d.preview;
+        }
+        img.style.opacity = '1';
+    })
+    .catch(err => {
+        if (err.name !== 'AbortError') {
+            img.style.opacity = '1';
+        }
+    });
+}
+
+function ceLoadParams() {
+    fetch('/api/cover-params/' + CE_FOLDER)
+        .then(r => r.json())
+        .then(d => {
+            if (d.error) return;
+            document.getElementById('ceAuthor').value = d.author || 'SharpMind Press';
+            document.getElementById('ceBadge').value = d.badge_label || '';
+            document.getElementById('ceTierColor').value = d.tier_color || '#1A5276';
+            document.getElementById('ceLayout').value = d.cover_layout || 'framed';
+            document.getElementById('ceImageStyle').value = d.image_style || 'iconic';
+            var tint = d.tint_opacity != null ? d.tint_opacity : 0.15;
+            document.getElementById('ceTint').value = tint;
+            document.getElementById('ceTintVal').textContent = tint.toFixed(2);
+
+            // Snapshot for Reset button — captures this book's actual saved values
+            var titleEl = document.getElementById('ceTitle');
+            var subEl   = document.getElementById('ceSubtitle');
+            _ceInitialFields = {
+                title:       titleEl ? titleEl.value : '',
+                subtitle:    subEl   ? subEl.value   : '',
+                author:      d.author       || 'SharpMind Press',
+                badge_label: d.badge_label  || '',
+                tier_color:  d.tier_color   || '#1A5276',
+                cover_layout:d.cover_layout || 'framed',
+                image_style: d.image_style  || 'iconic',
+                tint_opacity:tint,
+            };
+            if (d.layout_overrides) {
+                var lo = d.layout_overrides;
+                var loMap = [
+                    ['ceImageScale', 'image_scale',      1.0,   v => v.toFixed(2)+'\u00d7'],
+                    ['ceImageX',     'image_x_nudge',    0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceImageY',     'image_y_nudge',    0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceBadgeY',     'badge_y_nudge',    0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceSpineScale', 'spine_text_scale', 1.0,   v => v.toFixed(2)+'\u00d7'],
+                    ['ceTitleX',     'title_x_nudge',    0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceTitleY',     'title_y_nudge',    0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceSubX',       'subtitle_x_nudge', 0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceSubY',       'subtitle_y_nudge', 0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceSpineTitleX','spine_title_x',    0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceSpineTitleY','spine_title_y',    0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceSpineSubX',  'spine_sub_x',      0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                    ['ceSpineSubY',  'spine_sub_y',      0.0,   v => (v>=0?'+':'')+Math.round(v*100)+'%'],
+                ];
+                loMap.forEach(function([elId, key, def, fmt]) {
+                    var val = lo[key] != null ? lo[key] : def;
+                    var el = document.getElementById(elId);
+                    if (el) { el.value = val; }
+                    var lbl = document.getElementById(elId + 'Val');
+                    if (lbl) lbl.textContent = fmt(parseFloat(val));
+                });
+            }
+        })
+        .catch(() => {});
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (document.getElementById('coverEditor')) {
+        ceLoadParams();
+
+        // Attach real-time preview to all editor inputs
+        var fields = ['ceTitle', 'ceSubtitle', 'ceAuthor', 'ceBadge', 'ceTierColor', 'ceLayout', 'ceImageStyle',
+                      'ceTint', 'ceTitleScale', 'ceSubScale', 'ceBrightness', 'ceContrast', 'ceSaturation',
+                      'ceHue', 'ceTemp',
+                      'ceCH_R', 'ceCH_Or', 'ceCH_Y', 'ceCH_G', 'ceCH_C', 'ceCH_B', 'ceCH_P',
+                      'ceImageScale', 'ceImageX', 'ceImageY', 'ceBadgeY', 'ceSpineScale',
+                      'ceTitleX', 'ceTitleY', 'ceSubX', 'ceSubY',
+                      'ceSpineTitleX', 'ceSpineTitleY', 'ceSpineSubX', 'ceSpineSubY'];
+        var labelMap = {
+            ceTint: 'ceTintVal',
+            ceTitleScale: 'ceTitleScaleVal',
+            ceSubScale: 'ceSubScaleVal',
+            ceBrightness: 'ceBrightnessVal',
+            ceContrast: 'ceContrastVal',
+            ceSaturation: 'ceSaturationVal',
+            ceHue: 'ceHueLabel',
+            ceTemp: 'ceTempLabel',
+            ceCH_R: 'ceCH_RLabel', ceCH_Or: 'ceCH_OrLabel', ceCH_Y: 'ceCH_YLabel',
+            ceCH_G: 'ceCH_GLabel', ceCH_C: 'ceCH_CLabel', ceCH_B: 'ceCH_BLabel', ceCH_P: 'ceCH_PLabel',
+            ceImageScale: 'ceImageScaleVal',
+            ceImageX:     'ceImageXVal',
+            ceImageY:     'ceImageYVal',
+            ceBadgeY:     'ceBadgeYVal',
+            ceSpineScale: 'ceSpineScaleVal',
+            ceTitleX:     'ceTitleXVal',
+            ceTitleY:     'ceTitleYVal',
+            ceSubX:       'ceSubXVal',
+            ceSubY:       'ceSubYVal',
+            ceSpineTitleX:'ceSpineTitleXVal',
+            ceSpineTitleY:'ceSpineTitleYVal',
+            ceSpineSubX:  'ceSpineSubXVal',
+            ceSpineSubY:  'ceSpineSubYVal',
+        };
+        var formatMap = {
+            ceTitleScale: v => parseFloat(v).toFixed(2) + '\u00d7',
+            ceSubScale: v => parseFloat(v).toFixed(2) + '\u00d7',
+            ceHue: v => (parseFloat(v) > 0 ? '+' : '') + parseFloat(v).toFixed(0) + '\u00b0',
+            ceTemp: v => { var n = parseFloat(v); return n > 0 ? '+' + n.toFixed(0) + ' \u2600' : n < 0 ? n.toFixed(0) + ' \u2744' : '\u2014'; },
+            ceCH_R: v => (parseFloat(v) > 0 ? '+' : '') + parseFloat(v).toFixed(0) + '\u00b0',
+            ceCH_Or: v => (parseFloat(v) > 0 ? '+' : '') + parseFloat(v).toFixed(0) + '\u00b0',
+            ceCH_Y: v => (parseFloat(v) > 0 ? '+' : '') + parseFloat(v).toFixed(0) + '\u00b0',
+            ceCH_G: v => (parseFloat(v) > 0 ? '+' : '') + parseFloat(v).toFixed(0) + '\u00b0',
+            ceCH_C: v => (parseFloat(v) > 0 ? '+' : '') + parseFloat(v).toFixed(0) + '\u00b0',
+            ceCH_B: v => (parseFloat(v) > 0 ? '+' : '') + parseFloat(v).toFixed(0) + '\u00b0',
+            ceCH_P: v => (parseFloat(v) > 0 ? '+' : '') + parseFloat(v).toFixed(0) + '\u00b0',
+            ceImageScale: v => parseFloat(v).toFixed(2) + '\u00d7',
+            ceImageX:     v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceImageY:     v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceBadgeY:     v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceSpineScale: v => parseFloat(v).toFixed(2) + '\u00d7',
+            ceTitleX:     v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceTitleY:     v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceSubX:       v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceSubY:       v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceSpineTitleX:v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceSpineTitleY:v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceSpineSubX:  v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+            ceSpineSubY:  v => (parseFloat(v) >= 0 ? '+' : '') + Math.round(parseFloat(v) * 100) + '%',
+        };
+        fields.forEach(function(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('input', function() {
+                var labelId = labelMap[id];
+                if (labelId) {
+                    var fmt = formatMap[id] || (v => parseFloat(v).toFixed(2));
+                    document.getElementById(labelId).textContent = fmt(this.value);
+                }
+                ceRequestPreview();
+            });
+            el.addEventListener('change', function() { ceRequestPreview(); });
+        });
+    }
+});
+
+function ceResetGrade() {
+    var defaults = {ceBrightness:1.0,ceContrast:1.0,ceSaturation:1.0,ceHue:0,ceTemp:0,
+                    ceCH_R:0,ceCH_Or:0,ceCH_Y:0,ceCH_G:0,ceCH_C:0,ceCH_B:0,ceCH_P:0};
+    Object.entries(defaults).forEach(function([id, val]) {
+        var el = document.getElementById(id);
+        if (el) el.value = val;
+    });
+    document.getElementById('ceBrightnessVal').textContent = '1.00';
+    document.getElementById('ceContrastVal').textContent = '1.00';
+    document.getElementById('ceSaturationVal').textContent = '1.00';
+    document.getElementById('ceHueLabel').textContent = '0\u00b0';
+    document.getElementById('ceTempLabel').textContent = '\u2014';
+    ['R','Or','Y','G','C','B','P'].forEach(function(k) {
+        var lbl = document.getElementById('ceCH_' + k + 'Label');
+        if (lbl) lbl.textContent = '0\u00b0';
+    });
+    ceRequestPreview();
+}
+
+// Snapshot of values loaded from the server — populated by ceLoadParams()
+var _ceInitialFields = {};
+
+function ceResetFieldDefaults() {
+    // Restore Title, Subtitle, Author, Badge, Tier Color, Layout, Image Style, Tint
+    // to the values originally loaded from the server for this book.
+    var snap = _ceInitialFields;
+    var titleEl = document.getElementById('ceTitle');
+    if (titleEl && snap.title != null) titleEl.value = snap.title;
+    var subEl = document.getElementById('ceSubtitle');
+    if (subEl && snap.subtitle != null) subEl.value = snap.subtitle;
+    var authorEl = document.getElementById('ceAuthor');
+    if (authorEl && snap.author != null) authorEl.value = snap.author;
+    var badgeEl = document.getElementById('ceBadge');
+    if (badgeEl && snap.badge_label != null) badgeEl.value = snap.badge_label;
+    var tierEl = document.getElementById('ceTierColor');
+    if (tierEl && snap.tier_color != null) tierEl.value = snap.tier_color;
+    var layoutEl = document.getElementById('ceLayout');
+    if (layoutEl && snap.cover_layout != null) layoutEl.value = snap.cover_layout;
+    var styleEl = document.getElementById('ceImageStyle');
+    if (styleEl && snap.image_style != null) styleEl.value = snap.image_style;
+    var tintEl = document.getElementById('ceTint');
+    if (tintEl && snap.tint_opacity != null) {
+        tintEl.value = snap.tint_opacity;
+        document.getElementById('ceTintVal').textContent = parseFloat(snap.tint_opacity).toFixed(2);
+    }
+    ceRequestPreview();
+}
+
+function ceResetLayout() {
+    var defs = {
+        ceImageScale:1.0, ceImageX:0, ceImageY:0, ceBadgeY:0, ceSpineScale:1.0,
+        ceTitleScale:1.0, ceTitleX:0, ceTitleY:0,
+        ceSubScale:1.0,   ceSubX:0,   ceSubY:0,
+        ceSpineTitleX:0, ceSpineTitleY:0, ceSpineSubX:0, ceSpineSubY:0,
+    };
+    var disp = {
+        ceImageScale:'1.00\u00d7', ceImageX:'0%', ceImageY:'0%', ceBadgeY:'0%', ceSpineScale:'1.00\u00d7',
+        ceTitleScale:'1.00\u00d7', ceTitleX:'0%', ceTitleY:'0%',
+        ceSubScale:'1.00\u00d7',   ceSubX:'0%',   ceSubY:'0%',
+        ceSpineTitleX:'0%', ceSpineTitleY:'0%', ceSpineSubX:'0%', ceSpineSubY:'0%',
+    };
+    Object.entries(defs).forEach(function([id, val]) { var el=document.getElementById(id); if(el) el.value=val; });
+    Object.entries(disp).forEach(function([id, txt]) { var el=document.getElementById(id+'Val'); if(el) el.textContent=txt; });
+    ceRequestPreview();
+}
+
+function ceResetPositionSize() { ceResetLayout(); }
+
+function ceToggleChannels() {
+    var panel = document.getElementById('ceChannels');
+    var btn   = document.getElementById('ceChToggle');
+    if (!panel) return;
+    var hidden = panel.style.display === 'none';
+    panel.style.display = hidden ? '' : 'none';
+    if (btn) btn.textContent = hidden ? 'hide' : 'show';
+}
+
+function ceShowLoading(msg) {
+    document.getElementById('ceLoading').style.display = 'flex';
+    document.getElementById('ceLoadingText').textContent = msg || 'Working...';
+    document.querySelectorAll('.ce-actions .btn').forEach(b => b.disabled = true);
+}
+
+function ceHideLoading() {
+    document.getElementById('ceLoading').style.display = 'none';
+    document.querySelectorAll('.ce-actions .btn').forEach(b => b.disabled = false);
+}
+
+function ceShowStatus(msg, type) {
+    var el = document.getElementById('ceStatus');
+    el.className = 'ce-status show alert alert-' + (type || 'info') + ' small py-1 px-2 mb-0';
+    el.innerHTML = msg;
+    if (type === 'success') setTimeout(function() { el.className = 'ce-status'; }, 5000);
+}
+
+function cePollJob(jobId, onComplete) {
+    var interval = setInterval(function() {
+        fetch('/api/jobs')
+            .then(r => r.json())
+            .then(d => {
+                var jobs = d.jobs || d;
+                var job = null;
+                if (Array.isArray(jobs)) {
+                    job = jobs.find(j => j.job_id === jobId);
+                } else if (jobs[jobId]) {
+                    job = jobs[jobId];
+                }
+                if (!job) return;
+                if (job.status === 'complete') {
+                    clearInterval(interval);
+                    ceHideLoading();
+                    ceShowStatus('<i class="bi bi-check-circle me-1"></i>Done! Reloading...', 'success');
+                    if (onComplete) onComplete(job);
+                    else setTimeout(function() { location.reload(); }, 1200);
+                } else if (job.status === 'failed') {
+                    clearInterval(interval);
+                    ceHideLoading();
+                    ceShowStatus('<i class="bi bi-x-circle me-1"></i>Failed: ' + (job.error || 'Unknown error'), 'danger');
+                } else if (job.status === 'cancelled') {
+                    clearInterval(interval);
+                    ceHideLoading();
+                    ceShowStatus('<i class="bi bi-slash-circle me-1"></i>Cancelled', 'warning');
+                }
+            })
+            .catch(() => {});
+    }, 2000);
+}
+
+function ceRegenCover(newArt) {
+    var payload = ceCollectPayload();
+    payload.new_art = !!newArt;
+    ceShowLoading(newArt ? 'Generating new SDXL art + cover...' : 'Saving cover changes...');
+    ceShowStatus('<i class="bi bi-hourglass-split me-1"></i>Job queued...', 'info');
+
+    fetch('/api/regenerate-cover/' + CE_FOLDER, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload),
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) {
+            ceHideLoading();
+            ceShowStatus('<i class="bi bi-x-circle me-1"></i>' + d.error, 'danger');
+            return;
+        }
+        ceShowStatus('<i class="bi bi-hourglass-split me-1"></i>Job running: ' + d.job_id, 'info');
+        cePollJob(d.job_id);
+    })
+    .catch(err => {
+        ceHideLoading();
+        ceShowStatus('<i class="bi bi-x-circle me-1"></i>Request failed: ' + err, 'danger');
+    });
+}
+
+function ceGenerateJpg(btn) {
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
+
+    fetch('/api/generate-cover-jpg/' + CE_FOLDER, { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+        btn.disabled = false;
+        if (d.error) {
+            btn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Failed';
+            ceShowStatus('<i class="bi bi-x-circle me-1"></i>JPG generation failed: ' + d.error, 'danger');
+            setTimeout(() => { btn.innerHTML = origHtml; }, 3000);
+            return;
+        }
+        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>JPG Generated';
+        btn.className = 'btn btn-success';
+        ceShowStatus('<i class="bi bi-check-circle me-1"></i>Cover JPG generated successfully!', 'success');
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Error';
+        ceShowStatus('<i class="bi bi-x-circle me-1"></i>JPG generation error: ' + err, 'danger');
+        setTimeout(() => { btn.innerHTML = origHtml; }, 3000);
+    });
+}
+
+function ceRegenInterior() {
+    if (!confirm('Regenerate all puzzles and interior PDF? The cover will be kept.')) return;
+    ceShowLoading('Regenerating interior...');
+    ceShowStatus('<i class="bi bi-hourglass-split me-1"></i>Regenerating interior...', 'info');
+
+    fetch('/api/regenerate-interior/' + CE_FOLDER, { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) {
+            ceHideLoading();
+            ceShowStatus('<i class="bi bi-x-circle me-1"></i>' + d.error, 'danger');
+        } else {
+            ceHideLoading();
+            ceShowStatus('<i class="bi bi-check-circle me-1"></i>Interior regenerated!', 'success');
+            setTimeout(function() { location.reload(); }, 1500);
+        }
+    })
+    .catch(err => {
+        ceHideLoading();
+        ceShowStatus('<i class="bi bi-x-circle me-1"></i>' + err, 'danger');
+    });
+}
+
+function ceRegenBook() {
+    if (!confirm('Regenerate entire book from scratch? This creates a brand new book with new puzzles, metadata, and cover art.')) return;
+    ceShowLoading('Regenerating entire book...');
+    ceShowStatus('<i class="bi bi-hourglass-split me-1"></i>Building new book...', 'info');
+
+    fetch('/api/regenerate-book/' + CE_FOLDER, { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) {
+            ceHideLoading();
+            ceShowStatus('<i class="bi bi-x-circle me-1"></i>' + d.error, 'danger');
+            return;
+        }
+        ceShowStatus('<i class="bi bi-hourglass-split me-1"></i>Job running: ' + d.job_id, 'info');
+        cePollJob(d.job_id, function(job) {
+            if (job.new_folder) {
+                ceShowStatus('<i class="bi bi-check-circle me-1"></i>New book created! Redirecting...', 'success');
+                setTimeout(function() { window.location.href = '/book/' + job.new_folder; }, 1500);
+            } else {
+                setTimeout(function() { location.reload(); }, 1200);
+            }
+        });
+    })
+    .catch(err => {
+        ceHideLoading();
+        ceShowStatus('<i class="bi bi-x-circle me-1"></i>' + err, 'danger');
+    });
+}
+
+/* ═══════════ Library Art Picker ═══════════ */
+function cePickLibrary() {
+    let picker = document.getElementById('ceLibraryPicker');
+    if (!picker) {
+        picker = document.createElement('div');
+        picker.id = 'ceLibraryPicker';
+        picker.className = 'mt-3 p-2 border border-secondary rounded';
+        picker.innerHTML = '<div class="d-flex justify-content-between align-items-center mb-2">' +
+            '<strong class="small text-info"><i class="bi bi-images me-1"></i>Choose Library Image</strong>' +
+            '<button class="btn btn-sm btn-outline-secondary py-0" onclick="this.closest(\'#ceLibraryPicker\').remove()"><i class="bi bi-x"></i></button></div>' +
+            '<div class="text-center text-muted py-2" id="ceLibLoading"><span class="spinner-border spinner-border-sm me-1"></span> Loading…</div>' +
+            '<div class="row g-2" id="ceLibGrid" style="max-height:250px; overflow-y:auto;"></div>';
+        document.querySelector('.ce-actions').after(picker);
+    }
+
+    const grid = document.getElementById('ceLibGrid');
+    const loading = document.getElementById('ceLibLoading');
+    grid.innerHTML = '';
+    loading.style.display = '';
+
+    fetch('/api/library-list')
+        .then(r => r.json())
+        .then(images => {
+            loading.style.display = 'none';
+            if (!images.length) {
+                grid.innerHTML = '<div class="col-12 text-muted text-center py-3">No library images yet. <a href="/library">Import some</a>.</div>';
+                return;
+            }
+            images.forEach(img => {
+                const col = document.createElement('div');
+                col.className = 'col-4 col-md-3';
+                col.innerHTML = '<img src="/api/library-image/' + img.id + '" class="img-fluid rounded border border-secondary" ' +
+                    'style="aspect-ratio:1; object-fit:cover; cursor:pointer; opacity:0.8" ' +
+                    'title="' + (img.niche || '').replace(/_/g, ' ') + ' — ' + (img.image_style || '') + '" ' +
+                    'onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8" ' +
+                    'onclick="ceApplyLibraryImage(\'' + img.id + '\')">';
+                grid.appendChild(col);
+            });
+        });
+}
+
+function ceApplyLibraryImage(imageId) {
+    ceShowLoading('Applying library image…');
+    ceShowStatus('<i class="bi bi-hourglass-split me-1"></i>Replacing cover art…', 'info');
+
+    var picker = document.getElementById('ceLibraryPicker');
+    if (picker) picker.remove();
+
+    var payload = ceCollectPayload();
+    payload.library_image_id = imageId;
+
+    fetch('/api/regenerate-cover/' + CE_FOLDER, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload),
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) {
+            ceHideLoading();
+            ceShowStatus('<i class="bi bi-x-circle me-1"></i>' + d.error, 'danger');
+            return;
+        }
+        ceShowStatus('<i class="bi bi-hourglass-split me-1"></i>Job running: ' + d.job_id, 'info');
+        cePollJob(d.job_id);
+    })
+    .catch(err => {
+        ceHideLoading();
+        ceShowStatus('<i class="bi bi-x-circle me-1"></i>Request failed: ' + err, 'danger');
+    });
+}
+</script>
+{% endblock %}
+{% endblock %}

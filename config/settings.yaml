@@ -36,7 +36,7 @@ covers:
   sdxl_guidance_scale: 7.5
   default_palette: "calm"
   output_format: "PDF"
-  tint_opacity: 0.0        # 0.0 = no tint, 1.0 = full tier-colour overlay
+  tint_opacity: 0.12       # baseline tier-colour tint; adaptive logic boosts to 0.20-0.35 when SDXL hue conflicts
 
 # ── Puzzle Settings ──────────────────────────────────────────────────
 puzzles:

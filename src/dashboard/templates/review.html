@@ -1,0 +1,1439 @@
+{% extends "base.html" %}
+{% block title %}Review Queue{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-inbox me-2"></i>Review Queue</h2>
+    <a href="/generate" class="btn btn-primary"><i class="bi bi-plus me-1"></i>Generate New</a>
+</div>
+
+<!-- Active jobs banner (compact — links to full panel below) -->
+{% if jobs %}
+{% set running = jobs.values() | selectattr('status', 'equalto', 'running') | list %}
+{% set queued = jobs.values() | selectattr('status', 'equalto', 'queued') | list %}
+{% if running or queued %}
+<div class="alert alert-info py-2">
+    <i class="bi bi-arrow-repeat me-1 spin"></i>
+    {% if running %}<strong>{{ running | length }} job(s) running</strong>{% endif %}
+    {% if running and queued %} · {% endif %}
+    {% if queued %}<strong>{{ queued | length }} queued</strong>{% endif %}
+    — <a href="#jobsPanel" class="alert-link">see details below</a>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- Filters -->
+<div class="row g-2 mb-3">
+    <div class="col-auto">
+        <select class="form-select form-select-sm" onchange="applyFilter('niche', this.value)">
+            <option value="">All Niches</option>
+            {% for n in niches %}
+            <option value="{{ n }}" {% if filter_niche == n %}selected{% endif %}>{{ n | title }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <select class="form-select form-select-sm" onchange="applyFilter('type', this.value)">
+            <option value="">All Types</option>
+            {% for t in types %}
+            <option value="{{ t }}" {% if filter_type == t %}selected{% endif %}>{{ t | replace("_"," ") | title }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% if cluster_groups %}
+    <div class="col-auto">
+        <select class="form-select form-select-sm" onchange="applyFilter('cluster_group', this.value)">
+            <option value="">All Groups</option>
+            {% for cg in cluster_groups %}
+            <option value="{{ cg }}" {% if filter_cluster == cg %}selected{% endif %}>{{ cg | replace("_"," ") | title }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    <div class="col-auto">
+        <select class="form-select form-select-sm" onchange="applyFilter('sort', this.value)">
+            <option value="upload_order" {% if sort_by == 'upload_order' %}selected{% endif %}>Sort by Upload Order</option>
+            <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Sort by Date</option>
+            <option value="niche" {% if sort_by == 'niche' %}selected{% endif %}>Sort by Niche</option>
+            <option value="type" {% if sort_by == 'type' %}selected{% endif %}>Sort by Type</option>
+            <option value="cluster" {% if sort_by == 'cluster' %}selected{% endif %}>Sort by Cluster</option>
+        </select>
+    </div>
+    <div class="col-auto ms-auto">
+        <span class="badge bg-secondary fs-6">{{ books | length }} book(s)</span>
+    </div>
+</div>
+
+<!-- Books display — clusters grouped, singles separate -->
+{% if books %}
+
+{# ── Macro: single book card ── #}
+{% macro book_card(book) %}
+<div class="col-md-6 col-lg-4">
+    <div class="card bg-dark border-secondary h-100">
+        <a href="/book/{{ book.folder }}">
+            {% if book.cover_png %}
+            <img src="/book/{{ book.folder }}/file/{{ book.cover_png }}" class="card-img-top" alt="Cover"
+                 style="height: 220px; object-fit: cover; border-radius: .5rem .5rem 0 0; background: #111318;">
+            {% elif book.has_cover %}
+            <div class="card-img-top text-center p-3" style="background: #111318; border-radius: .5rem .5rem 0 0;">
+                <i class="bi bi-file-pdf" style="font-size: 4rem; color: #6B7FA8;"></i>
+                <div class="small text-muted mt-1">Cover PDF</div>
+            </div>
+            {% else %}
+            <div class="card-img-top text-center p-3" style="background: #111318; border-radius: .5rem .5rem 0 0;">
+                <i class="bi bi-image" style="font-size: 4rem; color: #444;"></i>
+                <div class="small text-muted mt-1">No cover</div>
+            </div>
+            {% endif %}
+        </a>
+        <div class="card-body d-flex flex-column">
+            <h6 class="card-title text-truncate" title="{{ book.title }}">{{ book.title }}</h6>
+            <div class="mb-2">
+                <span class="badge badge-niche me-1">{{ book.niche | title }}</span>
+                <span class="badge bg-info text-dark">{{ book.puzzle_type | replace("_"," ") | title }}</span>
+            </div>
+            <div class="mb-2">
+                {% if book.review_passed is true %}
+                <span class="badge bg-success"><i class="bi bi-shield-check me-1"></i>Verified — Passed</span>
+                {% elif book.review_passed is false %}
+                <span class="badge bg-danger"><i class="bi bi-shield-exclamation me-1"></i>Issues Found</span>
+                {% else %}
+                <span class="badge bg-secondary"><i class="bi bi-shield me-1"></i>Not Verified</span>
+                {% endif %}
+                {% if book.repairs_made %}
+                <span class="badge bg-info"><i class="bi bi-wrench me-1"></i>{{ book.repairs_made }} fix(es)</span>
+                {% endif %}
+            </div>
+            {% if book.upload_order and book.upload_order < 999 %}
+            <div class="mb-1">
+                <span class="badge" style="background: var(--pbf-gold); color: var(--pbf-navy); font-weight: 800;">
+                    <i class="bi bi-sort-numeric-up me-1"></i>#{{ book.upload_order }}
+                </span>
+            </div>
+            {% endif %}
+            <p class="card-text small text-muted text-truncate" title="{{ book.subtitle }}">{{ book.subtitle or '—' }}</p>
+            <div class="mt-auto d-flex gap-2 flex-wrap">
+                <a href="/book/{{ book.folder }}" class="btn btn-sm btn-outline-primary flex-fill"><i class="bi bi-eye me-1"></i>Preview</a>
+                <form method="POST" action="/verify/{{ book.folder }}" class="flex-fill">
+                    <button type="submit" class="btn btn-sm btn-outline-warning w-100" title="Verify + auto-repair"><i class="bi bi-shield-check me-1"></i>Verify</button>
+                </form>
+                {% if book.review and not book.review_passed %}
+                <form method="POST" action="/fix/{{ book.folder }}" class="flex-fill">
+                    <button type="submit" class="btn btn-sm btn-outline-info w-100" title="Auto-fix issues"><i class="bi bi-wrench me-1"></i>Fix</button>
+                </form>
+                {% endif %}
+                <button class="btn btn-sm btn-success flex-fill" data-bs-toggle="modal" data-bs-target="#uploadModal_{{ book.id }}"
+                        {% if book.review_passed is false %}title="Issues found — review first"{% endif %}>
+                    <i class="bi bi-cloud-upload me-1"></i>Upload
+                </button>
+                <form method="POST" action="/mark-uploaded/{{ book.folder }}" class="flex-fill">
+                    <button type="submit" class="btn btn-sm btn-outline-success w-100" title="Mark done"><i class="bi bi-check2-circle me-1"></i>Done</button>
+                </form>
+                <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal_{{ book.id }}" title="Delete"><i class="bi bi-trash"></i></button>
+            </div>
+        </div>
+        <div class="card-footer small text-muted">
+            {% if book.has_interior %}<i class="bi bi-file-pdf text-danger me-1" title="Interior PDF"></i>{% endif %}
+            {% if book.has_cover %}<i class="bi bi-image text-info me-1" title="Cover PDF"></i>{% endif %}
+            {% if book.created_at %}
+            <span class="float-end" title="{{ book.created_at | to_local }}">{{ book.created_at | to_local_date }}</span>
+            {% else %}
+            <span class="float-end">—</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{# ── Macro: upload + delete modals ── #}
+{% macro book_modals(book) %}
+<div class="modal fade" id="uploadModal_{{ book.id }}" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content bg-dark">
+        <div class="modal-header border-secondary">
+            <h5 class="modal-title">Upload: {{ book.title }}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form method="POST" action="/upload/{{ book.folder }}">
+            <div class="modal-body">
+                <p class="text-muted mb-2">Select marketplaces:</p>
+                {# Track whether any selected platform is not logged in #}
+                {% set ns = namespace(any_unlogged=false) %}
+                {% for pname, pcfg in settings.get('automation', {}).get('platforms', {}).items() %}
+                {% if pcfg.get('enabled') %}
+                {% set logged_in = platform_sessions.get(pname, {}).get('logged_in', false) %}
+                {% if not logged_in %}{% set ns.any_unlogged = true %}{% endif %}
+                <div class="form-check mb-2 d-flex align-items-center gap-2">
+                    <input class="form-check-input" type="checkbox" name="platforms" value="{{ pname }}"
+                           id="plat_{{ book.id }}_{{ pname }}"
+                           {{ 'checked' if pname in ('amazon_kdp', 'payhip', 'gumroad') else '' }}>
+                    <label class="form-check-label flex-fill" for="plat_{{ book.id }}_{{ pname }}">
+                        {{ pname | replace("_"," ") | title }}
+                    </label>
+                    {% if logged_in %}
+                    <span class="badge bg-success" style="font-size:.7rem;"><i class="bi bi-check-circle me-1"></i>Logged In</span>
+                    {% else %}
+                    <span class="badge bg-danger" style="font-size:.7rem;"><i class="bi bi-x-circle me-1"></i>Not Logged In</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+                {% if ns.any_unlogged %}
+                <div class="alert alert-warning py-2 mt-3 mb-0 small">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    One or more platforms are <strong>not logged in</strong>.
+                    <a href="/platforms" class="alert-link">Go to Platforms</a> and click Login first,
+                    or the upload will fail for those platforms.
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a href="/platforms" class="btn btn-outline-warning btn-sm"><i class="bi bi-plug me-1"></i>Platforms</a>
+                <button type="submit" class="btn btn-success"><i class="bi bi-cloud-upload me-1"></i>Upload Now</button>
+            </div>
+        </form>
+    </div></div>
+</div>
+<div class="modal fade" id="deleteModal_{{ book.id }}" tabindex="-1">
+    <div class="modal-dialog modal-sm"><div class="modal-content bg-dark">
+        <div class="modal-header border-secondary">
+            <h5 class="modal-title text-danger"><i class="bi bi-trash me-1"></i>Delete Book</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+            <p class="small">Permanently delete <strong>{{ book.title }}</strong>?</p>
+            <p class="small text-muted">This cannot be undone.</p>
+        </div>
+        <div class="modal-footer border-secondary">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <form method="POST" action="/delete/{{ book.folder }}" class="d-inline">
+                <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete</button>
+            </form>
+        </div>
+    </div></div>
+</div>
+{% endmacro %}
+
+{# ── Cluster baskets ── #}
+{% for cluster_name, cluster_books in grouped_clusters.items() %}
+{% set cr = cluster_reviews.get(cluster_name) %}
+{% set ci = cluster_infos.get(cluster_name, {}) %}
+{% set collapse_id = "clusterCollapse_" ~ cluster_name | replace(" ", "_") %}
+{% set notes_id = "clusterNotes_" ~ cluster_name | replace(" ", "_") %}
+<div class="card bg-dark mb-4" style="border: 2px solid {% if cr and cr.passed %}#2E7D32{% elif cr and not cr.passed %}#C62828{% else %}var(--pbf-gold){% endif %};">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2" style="background: {% if cr and cr.passed %}rgba(46,125,50,0.15){% elif cr and not cr.passed %}rgba(198,40,40,0.15){% else %}rgba(240,180,41,0.12){% endif %}; border-bottom: 2px solid {% if cr and cr.passed %}#2E7D32{% elif cr and not cr.passed %}#C62828{% else %}var(--pbf-gold){% endif %};">
+        <button class="btn btn-sm btn-link p-0 me-1 cluster-toggle" data-bs-toggle="collapse" data-bs-target="#{{ collapse_id }}"
+                data-cluster="{{ cluster_name }}" aria-expanded="true" style="color: var(--pbf-gold); text-decoration: none;" title="Collapse/expand">
+            <i class="bi bi-chevron-down" style="font-size: 1.1rem;"></i>
+        </button>
+        <i class="bi bi-grid-3x3-gap me-2" style="color: var(--pbf-gold); font-size: 1.3rem;"></i>
+        <h5 class="mb-0 me-auto" style="color: var(--pbf-gold);">{{ cluster_name | replace("_"," ") | title }}</h5>
+        <span class="badge bg-warning text-dark">{{ cluster_books | length }} book(s)</span>
+        {% if cr %}
+            {% if cr.passed %}
+            <span class="badge bg-success"><i class="bi bi-shield-check me-1"></i>Cluster Verified — {{ cr.books_passed }}/{{ cr.total_books }} Passed</span>
+            {% else %}
+            <span class="badge bg-danger"><i class="bi bi-shield-exclamation me-1"></i>Issues Found — {{ cr.books_passed }}/{{ cr.total_books }} Passed</span>
+            {% endif %}
+            {% if cr.total_repairs %}
+            <span class="badge bg-info"><i class="bi bi-wrench me-1"></i>{{ cr.total_repairs }} fix(es)</span>
+            {% endif %}
+        {% endif %}
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-warning"
+                    onclick="clusterVerifyAll('{{ cluster_name }}', this)"
+                    title="Verify all books in this cluster + cross-book checks">
+                <i class="bi bi-shield-check me-1"></i>Verify All
+            </button>
+            {% if cr %}
+            <button type="button" class="btn btn-sm btn-outline-success"
+                    onclick="showLastVerification('{{ cluster_name }}')"
+                    title="View last verification results">
+                <i class="bi bi-eye me-1"></i>Last Results
+            </button>
+            {% endif %}
+            {% if cr and not cr.passed %}
+            <form method="POST" action="/fix-cluster/{{ cluster_name }}">
+                <button type="submit" class="btn btn-sm btn-info" title="Auto-fix all fixable issues across the cluster">
+                    <i class="bi bi-wrench me-1"></i>Fix All
+                </button>
+            </form>
+            {% endif %}
+            <button type="button" class="btn btn-sm btn-outline-secondary cluster-notes-toggle"
+                    data-bs-toggle="collapse" data-bs-target="#{{ notes_id }}"
+                    data-notes-cluster="{{ cluster_name }}"
+                    title="Show cluster notes &amp; upload order">
+                <i class="bi bi-card-text me-1"></i>Notes
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-info"
+                    data-bs-toggle="modal" data-bs-target="#clusterArtModal_{{ cluster_name }}"
+                    title="Replace cover art for all books in this cluster at once">
+                <i class="bi bi-image me-1"></i>Replace Art
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-success"
+                    onclick="generateClusterJpgs('{{ cluster_name }}', this)"
+                    title="Generate JPG cover images for all books in this cluster">
+                <i class="bi bi-file-earmark-image me-1"></i>Generate JPG Covers
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger"
+                    data-bs-toggle="modal" data-bs-target="#clusterDeleteModal_{{ cluster_name }}"
+                    title="Delete this entire cluster">
+                <i class="bi bi-trash me-1"></i>Delete Cluster
+            </button>
+        </div>
+    </div>{# /card-header #}
+
+    {# ── Cluster Notes Panel (independent collapse, saved in localStorage) ── #}
+    <div id="{{ notes_id }}" class="collapse" style="border-bottom: 1px solid #2d3240;">
+        <div class="p-3" style="background: #0e1118;">
+
+            {# Row 1: Cluster meta + Quick stats ─────────────────────── #}
+            <div class="row g-3 mb-3">
+                <div class="col-lg-5">
+                    <div class="small fw-bold text-muted mb-2" style="letter-spacing:.06em;">CLUSTER INFO</div>
+                    <table class="table table-sm table-borderless mb-0" style="font-size:.82rem;">
+                        <tbody>
+                            <tr>
+                                <td class="text-muted py-0 pe-3" style="white-space:nowrap;">Series</td>
+                                <td class="text-light py-0">{{ ci.series_name or (cluster_name | replace('_',' ') | title) }}</td>
+                            </tr>
+                            {% if ci.series_description %}
+                            <tr>
+                                <td class="text-muted py-0 pe-3" style="white-space:nowrap;">Description</td>
+                                <td class="text-light py-0" style="font-size:.78rem;">{{ ci.series_description }}</td>
+                            </tr>
+                            {% endif %}
+                            <tr>
+                                <td class="text-muted py-0 pe-3">Niche</td>
+                                <td class="text-light py-0">{{ (ci.niche or '') | replace('_',' ') | title }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted py-0 pe-3">Version</td>
+                                <td class="text-light py-0">v{{ ci.version or 1 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted py-0 pe-3">Gen&nbsp;Mode</td>
+                                <td class="text-light py-0">{{ (ci.gen_mode or 'niche_cluster') | replace('_',' ') }}</td>
+                            </tr>
+                            {% if ci.created_at %}
+                            <tr>
+                                <td class="text-muted py-0 pe-3">Created</td>
+                                <td class="text-secondary py-0" style="font-size:.75rem;">{{ ci.created_at[:19] | replace('T', '  ') }}</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="col-lg-7">
+                    <div class="small fw-bold text-muted mb-2" style="letter-spacing:.06em;">QUICK STATS</div>
+                    {% set ns = namespace(n_covers=0, n_interior=0, n_verified=0) %}
+                    {% for b in cluster_books %}
+                        {% if b.has_cover %}{% set ns.n_covers = ns.n_covers + 1 %}{% endif %}
+                        {% if b.has_interior %}{% set ns.n_interior = ns.n_interior + 1 %}{% endif %}
+                        {% if b.review_passed %}{% set ns.n_verified = ns.n_verified + 1 %}{% endif %}
+                    {% endfor %}
+                    {% set total = cluster_books | length %}
+                    <div class="d-flex flex-wrap gap-2">
+                        <div class="text-center p-2 rounded" style="background:#1a1d28;min-width:68px;">
+                            <div style="font-size:1.35rem;font-weight:700;color:var(--pbf-gold);">{{ total }}</div>
+                            <div class="text-muted" style="font-size:.68rem;letter-spacing:.04em;">BOOKS</div>
+                        </div>
+                        <div class="text-center p-2 rounded" style="background:#1a1d28;min-width:68px;">
+                            <div style="font-size:1.35rem;font-weight:700;color:{% if ns.n_covers == total %}#2E7D32{% else %}#E65100{% endif %};">{{ ns.n_covers }}/{{ total }}</div>
+                            <div class="text-muted" style="font-size:.68rem;letter-spacing:.04em;">COVERS</div>
+                        </div>
+                        <div class="text-center p-2 rounded" style="background:#1a1d28;min-width:68px;">
+                            <div style="font-size:1.35rem;font-weight:700;color:{% if ns.n_interior == total %}#2E7D32{% else %}#E65100{% endif %};">{{ ns.n_interior }}/{{ total }}</div>
+                            <div class="text-muted" style="font-size:.68rem;letter-spacing:.04em;">INTERIORS</div>
+                        </div>
+                        <div class="text-center p-2 rounded" style="background:#1a1d28;min-width:68px;">
+                            <div style="font-size:1.35rem;font-weight:700;color:{% if ns.n_verified == total %}#2E7D32{% elif ns.n_verified == 0 %}#999{% else %}#1565C0{% endif %};">{{ ns.n_verified }}/{{ total }}</div>
+                            <div class="text-muted" style="font-size:.68rem;letter-spacing:.04em;">VERIFIED</div>
+                        </div>
+                        <div class="text-center p-2 rounded" style="background:#1a1d28;min-width:68px;">
+                            {% if ns.n_covers == total and ns.n_interior == total %}
+                            <div style="font-size:1.35rem;font-weight:700;color:#2E7D32;">✓</div>
+                            <div class="text-muted" style="font-size:.68rem;letter-spacing:.04em;">KDP READY</div>
+                            {% else %}
+                            <div style="font-size:1.35rem;font-weight:700;color:#E65100;">{{ (ns.n_covers + ns.n_interior) // 2 }}/{{ total }}</div>
+                            <div class="text-muted" style="font-size:.68rem;letter-spacing:.04em;">KDP READY</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {# Row 2: Upload order table ──────────────────────────────── #}
+            <div class="small fw-bold text-muted mb-2" style="letter-spacing:.06em;">
+                <i class="bi bi-sort-numeric-up me-1"></i>UPLOAD ORDER
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="table table-sm table-dark table-hover mb-0" style="font-size:.8rem;min-width:580px;">
+                    <thead>
+                        <tr style="color:#666;border-bottom:1px solid #2d3240;">
+                            <th style="width:36px;">#</th>
+                            <th>Title</th>
+                            <th style="width:120px;">Puzzle Type</th>
+                            <th style="width:62px;text-align:center;">Puzzles</th>
+                            <th style="width:52px;text-align:center;">Cover</th>
+                            <th style="width:58px;text-align:center;">Interior</th>
+                            <th style="width:68px;text-align:center;">Verified</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in cluster_books %}
+                        <tr>
+                            <td class="text-secondary">{{ b.upload_order if b.upload_order and b.upload_order != 999 else '—' }}</td>
+                            <td style="max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                <a href="/book/{{ b.folder }}" class="text-light text-decoration-none" title="{{ b.title }}">{{ b.title }}</a>
+                            </td>
+                            <td class="text-muted">{{ b.puzzle_type | replace('_',' ') | title }}</td>
+                            <td class="text-secondary" style="text-align:center;">
+                                {{ b.build_log.puzzle_count if b.build_log and b.build_log.puzzle_count else '—' }}
+                            </td>
+                            <td style="text-align:center;">
+                                {% if b.has_cover %}<span class="text-success">✓</span>{% else %}<span class="text-danger">✗</span>{% endif %}
+                            </td>
+                            <td style="text-align:center;">
+                                {% if b.has_interior %}<span class="text-success">✓</span>{% else %}<span class="text-danger">✗</span>{% endif %}
+                            </td>
+                            <td style="text-align:center;">
+                                {% if b.review_passed == true %}
+                                <span class="badge bg-success" style="font-size:.65rem;">Pass</span>
+                                {% elif b.review_passed == false %}
+                                <span class="badge bg-danger" style="font-size:.65rem;">Fail</span>
+                                {% else %}
+                                <span class="text-secondary small">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>{# /notes panel #}
+
+    <div id="{{ collapse_id }}" class="collapse show">
+        {% if cr and cr.cluster_flags %}
+        <div class="card-body py-2" style="background: #141820; border-bottom: 1px solid #2d3240;">
+            <strong class="small text-muted"><i class="bi bi-diagram-3 me-1"></i>Cluster-Level Checks:</strong>
+            <div class="mt-1" style="max-height: 150px; overflow-y: auto;">
+                {% for flag in cr.cluster_flags %}
+                <div class="d-flex align-items-start mb-1 p-1" style="border-left: 3px solid {% if flag.severity == 'CRITICAL' %}#C62828{% elif flag.severity == 'WARNING' %}#E65100{% else %}#1565C0{% endif %}; background: #1a1d28; border-radius: 0 .3rem .3rem 0;">
+                    <span class="badge me-2 flex-shrink-0" style="background: {% if flag.severity == 'CRITICAL' %}#C62828{% elif flag.severity == 'WARNING' %}#E65100{% else %}#1565C0{% endif %}; font-size: .6rem;">{{ flag.severity }}</span>
+                    <span class="small"><strong>[{{ flag.category }}]</strong> {{ flag.message }}{% if flag.detail %} <span class="text-muted fst-italic">— {{ flag.detail }}</span>{% endif %}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        <div class="card-body">
+            <div class="row g-3">
+                {% for book in cluster_books %}
+                {{ book_card(book) }}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% for book in cluster_books %}
+{{ book_modals(book) }}
+{% endfor %}
+
+{# ── Cluster-level modals ── #}
+{% set safe_cn = cluster_name | replace(" ", "_") %}
+
+{# Delete Cluster Modal #}
+<div class="modal fade" id="clusterDeleteModal_{{ cluster_name }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border border-danger">
+            <div class="modal-header border-danger">
+                <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Entire Cluster</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the entire cluster <strong class="text-warning">{{ cluster_name | replace("_"," ") | title }}</strong>?</p>
+                <p class="text-danger mb-0"><i class="bi bi-exclamation-circle me-1"></i>This will permanently delete all <strong>{{ cluster_books | length }} book(s)</strong> and cannot be undone.</p>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="/delete-cluster/{{ cluster_name }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete All {{ cluster_books | length }} Books</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Replace Art Modal #}
+<div class="modal fade" id="clusterArtModal_{{ cluster_name }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content bg-dark border border-info">
+            <div class="modal-header border-info py-2">
+                <h5 class="modal-title text-info">
+                    <i class="bi bi-image me-2"></i>Replace Cover Art —
+                    <span class="text-warning">{{ cluster_name | replace("_"," ") | title }}</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="row g-3">
+
+                    {# ── LEFT: Live preview + source selector + library grid ── #}
+                    <div class="col-md-5 d-flex flex-column">
+
+                        {# Preview box #}
+                        <div id="cartPreviewClip_{{ safe_cn }}"
+                             style="position:relative; overflow:hidden; border-radius:8px; background:#0d1118; border:1px solid #30363d; aspect-ratio:1; cursor:crosshair; flex-shrink:0;"
+                             onwheel="cartWheelZoom(event, '{{ safe_cn }}')">
+                            <img id="cartPreviewImg_{{ safe_cn }}" src=""
+                                 style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center;display:none;"
+                                 alt="Preview">
+                            <div id="cartTempOverlay_{{ safe_cn }}"
+                                 style="position:absolute;inset:0;pointer-events:none;border-radius:7px;mix-blend-mode:screen;transition:background 0.12s;"></div>
+                            <canvas id="cartCanvas_{{ safe_cn }}" style="display:none;"></canvas>
+                            <div id="cartPreviewPlaceholder_{{ safe_cn }}"
+                                 style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#555;gap:8px;">
+                                <i class="bi bi-image" style="font-size:3rem;"></i>
+                                <span class="small text-center">Select a library image<br>to see live preview</span>
+                            </div>
+
+                        </div>
+
+                        {# Zoom controls #}
+                        <div class="d-flex align-items-center gap-2 mt-2 mb-3">
+                            <i class="bi bi-zoom-out text-muted" style="font-size:.85rem;"></i>
+                            <input type="range" class="form-range flex-fill" min="100" max="400" step="10" value="100"
+                                   id="cartZoom_{{ safe_cn }}"
+                                   oninput="cartSetZoom('{{ safe_cn }}', this.value)">
+                            <i class="bi bi-zoom-in text-muted" style="font-size:.85rem;"></i>
+                            <span class="badge bg-secondary ms-1" style="min-width:42px;text-align:center;"
+                                  id="cartZoomLabel_{{ safe_cn }}">100%</span>
+                            <button class="btn btn-sm btn-outline-secondary py-0 px-1"
+                                    onclick="cartSetZoom('{{ safe_cn }}', 100)" title="Reset zoom">
+                                <i class="bi bi-arrows-collapse"></i>
+                            </button>
+                        </div>
+
+                        {# Library label (SDXL option removed) #}
+                        <p class="text-muted small mb-2"><i class="bi bi-images me-1"></i>Select a library image to preview &amp; apply:</p>
+
+                        {# Library browser #}
+                        <div id="cartLibSection_{{ safe_cn }}">
+                            <button class="btn btn-sm btn-outline-info w-100 mb-2"
+                                    onclick="cartLoadLibrary('{{ safe_cn }}')">
+                                <i class="bi bi-images me-1"></i>Browse Library
+                            </button>
+                            <div id="cartLibGrid_{{ safe_cn }}" class="row g-1"
+                                 style="max-height:160px; overflow-y:auto; display:none;"></div>
+                        </div>
+                    </div>
+
+                    {# ── RIGHT: Color grade controls ── #}
+                    <div class="col-md-7 d-flex flex-column">
+                        <p class="text-muted small mb-3">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Changes apply to all <strong class="text-light">{{ cluster_books | length }} books</strong>
+                            simultaneously. Titles, subtitles &amp; content stay unique per book.
+                            Preview updates in real-time via CSS filters.
+                        </p>
+
+                        {# BASIC section #}
+                        <div class="border border-secondary rounded p-2 mb-2">
+                            <div class="text-muted small fw-bold mb-2" style="letter-spacing:.06em;">⬛ TONE</div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Brightness</label>
+                                <input type="range" class="form-range flex-fill" min="0.5" max="2.0" step="0.05" value="1.0"
+                                       id="cartBr_{{ safe_cn }}" oninput="cartUpdatePreview('{{ safe_cn }}')">
+                                <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;"
+                                      id="cartBrLabel_{{ safe_cn }}">1.00</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Contrast</label>
+                                <input type="range" class="form-range flex-fill" min="0.5" max="2.0" step="0.05" value="1.0"
+                                       id="cartCo_{{ safe_cn }}" oninput="cartUpdatePreview('{{ safe_cn }}')">
+                                <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;"
+                                      id="cartCoLabel_{{ safe_cn }}">1.00</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mb-0">
+                                <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Saturation</label>
+                                <input type="range" class="form-range flex-fill" min="0.0" max="2.0" step="0.05" value="1.0"
+                                       id="cartSa_{{ safe_cn }}" oninput="cartUpdatePreview('{{ safe_cn }}')">
+                                <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;"
+                                      id="cartSaLabel_{{ safe_cn }}">1.00</span>
+                            </div>
+                        </div>
+
+                        {# COLOR section #}
+                        <div class="border border-secondary rounded p-2 mb-3">
+                            <div class="text-muted small fw-bold mb-2" style="letter-spacing:.06em;">🎨 COLOR</div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Hue Shift</label>
+                                <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0"
+                                       id="cartHue_{{ safe_cn }}" oninput="cartUpdatePreview('{{ safe_cn }}')">
+                                <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;"
+                                      id="cartHueLabel_{{ safe_cn }}">0°</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mb-0">
+                                <label class="form-label small mb-0 text-muted" style="width:82px;flex-shrink:0;">Temperature</label>
+                                <input type="range" class="form-range flex-fill" min="-100" max="100" step="1" value="0"
+                                       id="cartTemp_{{ safe_cn }}" oninput="cartUpdatePreview('{{ safe_cn }}')">
+                                <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;"
+                                      id="cartTempLabel_{{ safe_cn }}">—</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1" style="padding-left:90px;">
+                                <span class="text-muted" style="font-size:.65rem;">❄ Cool</span>
+                                <span class="text-muted" style="font-size:.65rem;">Neutral</span>
+                                <span class="text-muted" style="font-size:.65rem;">Warm ☀</span>
+                            </div>
+                        </div>
+
+                        {# HSL CHANNELS section — per-color hue like Lightroom #}
+                        <div class="border border-secondary rounded p-2 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="text-muted small fw-bold" style="letter-spacing:.06em;">🌈 HSL CHANNELS</div>
+                                <button class="btn btn-link btn-sm py-0 px-1 text-muted" style="font-size:.7rem;"
+                                        onclick="cartToggleChannels('{{ safe_cn }}')" id="cartChToggle_{{ safe_cn }}">
+                                    show
+                                </button>
+                            </div>
+                            <div id="cartChannels_{{ safe_cn }}" style="display:none;">
+                                {%- set _color_channels = [
+                                    ('Reds',    'CH_R',  '#e55'),
+                                    ('Oranges', 'CH_Or', '#f83'),
+                                    ('Yellows', 'CH_Y',  '#dd2'),
+                                    ('Greens',  'CH_G',  '#3a6'),
+                                    ('Aquas',   'CH_C',  '#3cd'),
+                                    ('Blues',   'CH_B',  '#36d'),
+                                    ('Purples', 'CH_P',  '#93e'),
+                                ] -%}
+                                {% for ch_label, ch_key, ch_color in _color_channels %}
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="small fw-bold" style="width:60px;flex-shrink:0;color:{{ ch_color }};">{{ ch_label }}</span>
+                                    <input type="range" class="form-range flex-fill" min="-180" max="180" step="1" value="0"
+                                           id="cart{{ ch_key }}_{{ safe_cn }}"
+                                           oninput="cartUpdateChannelPreview('{{ safe_cn }}');cartSetLabel('{{ safe_cn }}','{{ ch_key }}',((this.value>0?'+':'')+parseFloat(this.value).toFixed(0)+'°'))">
+                                    <span class="badge bg-secondary text-white" style="min-width:44px;text-align:right;font-size:.65rem;"
+                                          id="cart{{ ch_key }}Label_{{ safe_cn }}">0°</span>
+                                </div>
+                                {% endfor %}
+                                <p class="text-muted mb-0 mt-1" style="font-size:.68rem;">Shifts only pixels of that colour — canvas preview updates automatically.</p>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end mt-auto">
+                            <button class="btn btn-sm btn-outline-secondary"
+                                    onclick="cartResetGrade('{{ safe_cn }}')">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset All
+                            </button>
+                        </div>
+
+                        <div id="cartStatus_{{ safe_cn }}" class="mt-2" style="display:none;"></div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="modal-footer border-secondary py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-info btn-sm" id="cartApplyBtn_{{ safe_cn }}"
+                        onclick="cartApplyArt('{{ cluster_name }}', '{{ safe_cn }}')">
+                    <i class="bi bi-image me-1"></i>Apply to All {{ cluster_books | length }} Books
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endfor %}
+
+{# ── Verify-All Results Modal (single, shared) ── #}
+<div class="modal fade" id="verifyResultModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+    <div class="modal-content bg-dark border border-warning">
+      <div class="modal-header border-warning py-2">
+        <h5 class="modal-title text-warning">
+          <i class="bi bi-shield-check me-2"></i>Verification Results — <span id="vrModalCluster"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="vrModalBody">
+        <div class="text-center text-muted py-4">
+          <span class="spinner-border me-2"></span>Running verification…
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-warning btn-sm" id="vrReverifyBtn" style="display:none" onclick="reverifyCluster()">
+          <i class="bi bi-arrow-repeat me-1"></i>Re-verify
+        </button>
+        <button class="btn btn-warning btn-sm" id="vrReloadBtn" style="display:none" onclick="location.reload()">
+          <i class="bi bi-arrow-clockwise me-1"></i>Refresh Page
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Singles section ── #}
+{% if singles %}
+{% if grouped_clusters %}
+<h5 class="mb-3 mt-2 text-muted"><i class="bi bi-journal me-2"></i>Individual Books</h5>
+{% endif %}
+<div class="row g-3">
+    {% for book in singles %}
+    {{ book_card(book) }}
+    {% endfor %}
+</div>
+{% for book in singles %}
+{{ book_modals(book) }}
+{% endfor %}
+{% endif %}
+
+{% else %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+    <p class="mt-3">No books in review queue. <a href="/generate">Generate your first book.</a></p>
+</div>
+{% endif %}
+
+<!-- ═══ Jobs Panel ═══ -->
+<div id="jobsPanel" class="mt-5">
+    <h4 class="mb-3"><i class="bi bi-list-task me-2"></i>Jobs</h4>
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" id="jobsTable">
+            <thead>
+                <tr>
+                    <th style="width: 140px;">Job ID</th>
+                    <th>Mode</th>
+                    <th>Niche</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Started</th>
+                    <th style="width: 100px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for jid, j in jobs.items() %}
+                <tr>
+                    <td><code class="text-info">{{ jid }}</code></td>
+                    <td>{{ (j.gen_mode or '—') | replace('_', ' ') | title }}</td>
+                    <td>{{ (j.niche or '—') | replace('_', ' ') | title }}</td>
+                    <td>{{ (j.puzzle_type or '—') | replace('_', ' ') | title }}</td>
+                    <td>
+                        {% if j.status == 'running' %}
+                        <span class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat me-1 spin"></i>Running</span>
+                        {% elif j.status == 'cancelling' %}
+                        <span class="badge bg-secondary"><i class="bi bi-x-circle me-1"></i>Cancelling…</span>
+                        {% elif j.status == 'queued' %}
+                        <span class="badge bg-info text-dark"><i class="bi bi-hourglass-split me-1"></i>Queued</span>
+                        {% elif j.status == 'complete' %}
+                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Complete ({{ j.count or 0 }})</span>
+                        {% elif j.status == 'cancelled' %}
+                        <span class="badge bg-secondary"><i class="bi bi-x-circle me-1"></i>Cancelled</span>
+                        {% elif j.status == 'failed' %}
+                        <span class="badge bg-danger" title="{{ j.error or '' }}"><i class="bi bi-exclamation-triangle me-1"></i>Failed</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ j.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ j.started | to_local }}</td>
+                    <td>
+                        {% if j.status in ('running', 'queued') %}
+                        <button class="btn btn-sm btn-outline-danger" onclick="cancelJob('{{ jid }}', this)">
+                            <i class="bi bi-x-circle me-1"></i>Cancel
+                        </button>
+                        {% elif j.status == 'cancelling' %}
+                        <span class="text-muted small">Stopping…</span>
+                        {% elif j.status in ('complete', 'cancelled', 'failed') %}
+                        <button class="btn btn-sm btn-outline-secondary" onclick="dismissJob('{{ jid }}', this)">
+                            <i class="bi bi-x me-1"></i>Dismiss
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if not jobs %}
+    <p class="text-muted text-center py-3">No active or recent jobs.</p>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_head %}
+<style>
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .spin { display: inline-block; animation: spin 1s linear infinite; }
+    #jobsTable code { font-size: .8rem; }
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Cluster collapse: rotate chevron + persist state in localStorage ──
+document.querySelectorAll('.cluster-toggle').forEach(btn => {
+    const clusterName = btn.dataset.cluster;
+    const storageKey = 'clusterCollapsed_' + clusterName;
+    const icon = btn.querySelector('i');
+
+    // Restore saved state
+    if (localStorage.getItem(storageKey) === 'true') {
+        const target = document.querySelector(btn.dataset.bsTarget);
+        if (target) {
+            target.classList.remove('show');
+            icon.classList.replace('bi-chevron-down', 'bi-chevron-right');
+        }
+    }
+
+    // Save state on toggle
+    const collapseTarget = document.querySelector(btn.dataset.bsTarget);
+    if (collapseTarget) {
+        collapseTarget.addEventListener('show.bs.collapse', () => {
+            icon.classList.replace('bi-chevron-right', 'bi-chevron-down');
+            localStorage.removeItem(storageKey);
+        });
+        collapseTarget.addEventListener('hide.bs.collapse', () => {
+            icon.classList.replace('bi-chevron-down', 'bi-chevron-right');
+            localStorage.setItem(storageKey, 'true');
+        });
+    }
+});
+
+// ── Cluster notes: persist open/closed state in localStorage ──
+document.querySelectorAll('.cluster-notes-toggle').forEach(btn => {
+    const clusterName = btn.dataset.notesCluster;
+    const storageKey = 'clusterNotesOpen_' + clusterName;
+    const target = document.querySelector(btn.dataset.bsTarget);
+    if (!target) return;
+
+    // Restore saved state (default: closed)
+    if (localStorage.getItem(storageKey) === 'true') {
+        target.classList.add('show');
+        btn.classList.add('active');
+    }
+
+    target.addEventListener('show.bs.collapse', () => {
+        btn.classList.add('active');
+        localStorage.setItem(storageKey, 'true');
+    });
+    target.addEventListener('hide.bs.collapse', () => {
+        btn.classList.remove('active');
+        localStorage.removeItem(storageKey);
+    });
+});
+
+function applyFilter(key, val) {
+    const url = new URL(window.location);
+    if (val) url.searchParams.set(key, val);
+    else url.searchParams.delete(key);
+    window.location = url;
+}
+
+function cancelJob(jobId, btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    fetch('/api/jobs/' + jobId + '/cancel', { method: 'POST' })
+        .then(r => r.json())
+        .then(() => { btn.closest('tr').querySelector('td:nth-child(5)').innerHTML =
+            '<span class=\"badge bg-secondary\"><i class=\"bi bi-x-circle me-1\"></i>Cancelling\u2026</span>'; })
+        .catch(() => { btn.disabled = false; btn.innerHTML = '<i class=\"bi bi-x-circle me-1\"></i>Cancel'; });
+}
+
+function dismissJob(jobId, btn) {
+    fetch('/api/jobs/' + jobId + '/dismiss', { method: 'POST' })
+        .then(() => { btn.closest('tr').remove(); })
+        .catch(() => {});
+}
+
+// Auto-refresh jobs table while any job is running/cancelling
+(function() {
+    const hasActive = document.querySelectorAll('#jobsTable .badge.bg-warning, #jobsTable .badge.bg-info').length > 0
+        || document.querySelector('#jobsTable td:nth-child(5) .badge')?.textContent.includes('Cancelling');
+    if (hasActive) {
+        setInterval(() => {
+            fetch('/api/jobs').then(r => r.json()).then(data => {
+                const tbody = document.querySelector('#jobsTable tbody');
+                if (!tbody) return;
+                // Rebuild rows
+                let html = '';
+                for (const [jid, j] of Object.entries(data)) {
+                    let statusBadge;
+                    if (j.status === 'running') statusBadge = '<span class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat me-1 spin"></i>Running</span>';
+                    else if (j.status === 'cancelling') statusBadge = '<span class="badge bg-secondary"><i class="bi bi-x-circle me-1"></i>Cancelling\u2026</span>';
+                    else if (j.status === 'queued') statusBadge = '<span class="badge bg-info text-dark"><i class="bi bi-hourglass-split me-1"></i>Queued</span>';
+                    else if (j.status === 'complete') statusBadge = '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Complete (' + (j.count||0) + ')</span>';
+                    else if (j.status === 'cancelled') statusBadge = '<span class="badge bg-secondary"><i class="bi bi-x-circle me-1"></i>Cancelled</span>';
+                    else if (j.status === 'failed') statusBadge = '<span class="badge bg-danger" title="' + (j.error||'') + '"><i class="bi bi-exclamation-triangle me-1"></i>Failed</span>';
+                    else statusBadge = '<span class="badge bg-secondary">' + j.status + '</span>';
+                    let actionBtn = '';
+                    if (j.status === 'running' || j.status === 'queued') actionBtn = '<button class="btn btn-sm btn-outline-danger" onclick="cancelJob(\'' + jid + '\', this)"><i class="bi bi-x-circle me-1"></i>Cancel</button>';
+                    else if (j.status === 'cancelling') actionBtn = '<span class="text-muted small">Stopping\u2026</span>';
+                    else actionBtn = '<button class="btn btn-sm btn-outline-secondary" onclick="dismissJob(\'' + jid + '\', this)"><i class="bi bi-x me-1"></i>Dismiss</button>';
+                    const mode = (j.gen_mode || '\u2014').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                    const niche = (j.niche || '\u2014').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                    const ptype = (j.puzzle_type || '\u2014').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                    const started = j.started ? new Date(j.started).toLocaleString('en-CA', {timeZone: '{{ timezone }}', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false}).replace(',', '') : '\u2014';
+                    html += '<tr><td><code class="text-info">' + jid + '</code></td><td>' + mode + '</td><td>' + niche + '</td><td>' + ptype + '</td><td>' + statusBadge + '</td><td class="small text-muted">' + started + '</td><td>' + actionBtn + '</td></tr>';
+                }
+                tbody.innerHTML = html || '<tr><td colspan="7" class="text-center text-muted py-3">No active or recent jobs.</td></tr>';
+                // Reload page when all jobs finish (so new books appear)
+                const anyRunning = Object.values(data).some(j => j.status === 'running' || j.status === 'queued' || j.status === 'cancelling');
+                if (!anyRunning && Object.keys(data).length > 0) {
+                    setTimeout(() => location.reload(), 2000);
+                }
+            });
+        }, 10000);
+    }
+})();
+
+// ── Cluster Art Replacement ───────────────────────────────────────────
+const _cartSelected   = {};   // safeName → imageId | null
+const _cartOrigPixels = {};   // safeName → ImageData (captured when image is selected)
+
+// ── Helpers ──────────────────────────────────────────────────────────
+function cartSliderVal(sn, key) {
+    const el = document.getElementById('cart' + key + '_' + sn);
+    return el ? parseFloat(el.value) : 0;
+}
+function cartSetLabel(sn, key, text) {
+    const el = document.getElementById('cart' + key + 'Label_' + sn);
+    if (el) el.textContent = text;
+}
+
+// ── Real-time preview: CSS filter + warm/cool overlay ─────────────────
+function cartUpdatePreview(sn) {
+    const br   = cartSliderVal(sn, 'Br');
+    const co   = cartSliderVal(sn, 'Co');
+    const sa   = cartSliderVal(sn, 'Sa');
+    const hue  = cartSliderVal(sn, 'Hue');
+    const temp = cartSliderVal(sn, 'Temp');
+
+    // Update value badges
+    cartSetLabel(sn, 'Br',   br.toFixed(2));
+    cartSetLabel(sn, 'Co',   co.toFixed(2));
+    cartSetLabel(sn, 'Sa',   sa.toFixed(2));
+    cartSetLabel(sn, 'Hue',  (hue > 0 ? '+' : '') + hue.toFixed(0) + '°');
+    cartSetLabel(sn, 'Temp', temp > 0 ? '+' + temp.toFixed(0) + ' ☀' : temp < 0 ? temp.toFixed(0) + ' ❄' : '—');
+
+    // Apply CSS filters to preview image (instant, no round-trip)
+    const img = document.getElementById('cartPreviewImg_' + sn);
+    if (img && img.style.display !== 'none') {
+        img.style.filter = [
+            'brightness(' + br + ')',
+            'contrast(' + co + ')',
+            'saturate(' + sa + ')',
+            'hue-rotate(' + hue + 'deg)',
+        ].join(' ');
+    }
+
+    // Temperature: warm/cool colour overlay via CSS mix-blend-mode:screen
+    const overlay = document.getElementById('cartTempOverlay_' + sn);
+    if (overlay) {
+        if (Math.abs(temp) < 2) {
+            overlay.style.background = 'transparent';
+        } else if (temp > 0) {
+            overlay.style.background = 'rgba(255, 145, 20, ' + ((temp / 100) * 0.28) + ')';
+        } else {
+            overlay.style.background = 'rgba(20, 100, 255, ' + ((Math.abs(temp) / 100) * 0.28) + ')';
+        }
+    }
+}
+
+// ── Zoom ──────────────────────────────────────────────────────────────
+function cartSetZoom(sn, pct) {
+    pct = Math.max(100, Math.min(400, parseInt(pct)));
+    const img    = document.getElementById('cartPreviewImg_' + sn);
+    const slider = document.getElementById('cartZoom_' + sn);
+    const label  = document.getElementById('cartZoomLabel_' + sn);
+    if (img)    img.style.transform = 'scale(' + (pct / 100) + ')';
+    if (slider) slider.value = pct;
+    if (label)  label.textContent = pct + '%';
+}
+function cartWheelZoom(e, sn) {
+    e.preventDefault();
+    const sl  = document.getElementById('cartZoom_' + sn);
+    const cur = sl ? parseInt(sl.value) : 100;
+    cartSetZoom(sn, cur + (e.deltaY < 0 ? 20 : -20));
+}
+
+// ── Library browser ───────────────────────────────────────────────────
+function cartLoadLibrary(sn) {
+    const grid = document.getElementById('cartLibGrid_' + sn);
+    if (!grid) return;
+    grid.style.display = '';
+    grid.innerHTML = '<div class="col-12 text-center text-muted py-2 small">' +
+        '<span class="spinner-border spinner-border-sm me-1"></span> Loading…</div>';
+
+    fetch('/api/library-list')
+        .then(r => r.json())
+        .then(images => {
+            if (!images.length) {
+                grid.innerHTML = '<div class="col-12 text-muted text-center py-2 small">' +
+                    'No images yet. <a href="/library">Import some</a>.</div>';
+                return;
+            }
+            let html = '';
+            images.forEach(img => {
+                const sel = (_cartSelected[sn] === img.id);
+                html += '<div class="col-3">' +
+                    '<img src="/api/library-image/' + img.id + '"' +
+                    ' class="img-fluid rounded border ' + (sel ? 'border-info border-2' : 'border-secondary') + '"' +
+                    ' style="aspect-ratio:1;object-fit:cover;cursor:pointer;opacity:' + (sel ? '1' : '0.75') + ';transition:opacity .15s;"' +
+                    ' title="' + (img.niche || '').replace(/_/g, ' ') + (img.image_style ? ' — ' + img.image_style : '') + '"' +
+                    ' onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=' + (sel ? '1' : '0.75') + '"' +
+                    ' onclick="cartSelectImage(\'' + sn + '\', \'' + img.id + '\', this)">' +
+                    '</div>';
+            });
+            grid.innerHTML = html;
+        })
+        .catch(() => {
+            grid.innerHTML = '<div class="col-12 text-danger text-center py-2 small">Failed to load library.</div>';
+        });
+}
+
+function cartSelectImage(sn, imageId, thumbEl) {
+    _cartSelected[sn] = imageId;
+
+    // Update grid highlights
+    const grid = document.getElementById('cartLibGrid_' + sn);
+    if (grid) {
+        grid.querySelectorAll('img').forEach(i => {
+            i.classList.remove('border-info', 'border-2');
+            i.classList.add('border-secondary');
+            i.style.opacity = '0.75';
+        });
+    }
+    if (thumbEl) {
+        thumbEl.classList.remove('border-secondary');
+        thumbEl.classList.add('border-info', 'border-2');
+        thumbEl.style.opacity = '1';
+    }
+
+    // Show selected image in preview
+    const preImg  = document.getElementById('cartPreviewImg_' + sn);
+    const phNone  = document.getElementById('cartPreviewPlaceholder_' + sn);
+    if (preImg) {
+        preImg.src = '/api/library-image/' + imageId;
+        preImg.onload = function() {
+            // Only capture original pixels from a fresh library URL, never from a
+            // processed data: URL (which would overwrite the original and break HSL undo)
+            if (this.src.startsWith('data:')) return;
+            const cv = document.getElementById('cartCanvas_' + sn);
+            if (cv) {
+                cv.width  = preImg.naturalWidth;
+                cv.height = preImg.naturalHeight;
+                cv.getContext('2d').drawImage(preImg, 0, 0);
+                _cartOrigPixels[sn] = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height);
+            }
+        };
+        preImg.style.display = '';
+        preImg.style.transform = 'scale(1)';   // reset zoom
+        const zoomSl = document.getElementById('cartZoom_' + sn);
+        if (zoomSl) zoomSl.value = 100;
+        const zoomLbl = document.getElementById('cartZoomLabel_' + sn);
+        if (zoomLbl) zoomLbl.textContent = '100%';
+        cartUpdatePreview(sn);   // apply current grade immediately
+    }
+    if (phNone) phNone.style.display = 'none';
+
+    // Collapse grid after selection
+    if (grid) grid.style.display = 'none';
+}
+
+// ── Reset all grade sliders ───────────────────────────────────────────
+function cartResetGrade(sn) {
+    [['Br', 1.0], ['Co', 1.0], ['Sa', 1.0], ['Hue', 0], ['Temp', 0]].forEach(([k, def]) => {
+        const el = document.getElementById('cart' + k + '_' + sn);
+        if (el) el.value = def;
+    });
+    [['CH_R'],['CH_Or'],['CH_Y'],['CH_G'],['CH_C'],['CH_B'],['CH_P']].forEach(([k]) => {
+        const el  = document.getElementById('cart' + k + '_' + sn);
+        const lbl = document.getElementById('cart' + k + 'Label_' + sn);
+        if (el)  el.value = 0;
+        if (lbl) lbl.textContent = '0°';
+    });
+    cartUpdatePreview(sn);
+    cartUpdateChannelPreview(sn);   // re-renders canvas back to original pixels
+}
+
+// ── Submit job ────────────────────────────────────────────────────────
+function cartApplyArt(clusterName, sn) {
+    const imgId = _cartSelected[sn];
+    if (!imgId) {
+        cartShowStatus(sn, '<i class="bi bi-exclamation-circle me-1"></i>Please select a library image first.', 'warning');
+        return;
+    }
+
+    const payload = {
+        new_art:     false,
+        brightness:  cartSliderVal(sn, 'Br'),
+        contrast:    cartSliderVal(sn, 'Co'),
+        saturation:  cartSliderVal(sn, 'Sa'),
+        hue_shift:   cartSliderVal(sn, 'Hue'),
+        temperature: cartSliderVal(sn, 'Temp'),
+        library_image_id: imgId,
+    };
+
+    // Per-channel HSL shifts
+    const _chKeys  = ['CH_R','CH_Or','CH_Y','CH_G','CH_C','CH_B','CH_P'];
+    const _chNames = ['reds','oranges','yellows','greens','aquas','blues','purples'];
+    const color_channels = {};
+    _chKeys.forEach((k, i) => {
+        const el = document.getElementById('cart' + k + '_' + sn);
+        color_channels[_chNames[i]] = el ? (parseFloat(el.value) || 0) : 0;
+    });
+    payload.color_channels = color_channels;
+
+    const btn = document.getElementById('cartApplyBtn_' + sn);
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Processing…'; }
+    cartShowStatus(sn, '<i class="bi bi-hourglass-split me-1"></i>Submitting job…', 'info');
+
+    fetch('/api/regen-cluster-art/' + clusterName, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) {
+            cartShowStatus(sn, '<i class="bi bi-x-circle me-1"></i>' + d.error, 'danger');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-image me-1"></i>Apply to All Books'; }
+            return;
+        }
+        cartShowStatus(sn, '<i class="bi bi-arrow-repeat spin me-1"></i>Job ' + d.job_id + ' running — regenerating covers…', 'info');
+        cartPollJob(sn, d.job_id, btn);
+    })
+    .catch(err => {
+        cartShowStatus(sn, '<i class="bi bi-x-circle me-1"></i>Request failed: ' + err, 'danger');
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-image me-1"></i>Apply to All Books'; }
+    });
+}
+
+function cartPollJob(sn, jobId, btn) {
+    const interval = setInterval(() => {
+        fetch('/api/jobs')
+            .then(r => r.json())
+            .then(jobs => {
+                const j = jobs[jobId];
+                if (!j) return;
+                if (j.status === 'complete') {
+                    clearInterval(interval);
+                    cartShowStatus(sn, '<i class="bi bi-check-circle me-1"></i>Done! ' + (j.count || 0) + ' covers updated. Reloading…', 'success');
+                    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-image me-1"></i>Apply to All Books'; }
+                    setTimeout(() => location.reload(), 2000);
+                } else if (j.status === 'failed') {
+                    clearInterval(interval);
+                    cartShowStatus(sn, '<i class="bi bi-x-circle me-1"></i>Failed: ' + (j.error || 'unknown'), 'danger');
+                    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-image me-1"></i>Apply to All Books'; }
+                } else if (j.status === 'cancelled') {
+                    clearInterval(interval);
+                    cartShowStatus(sn, '<i class="bi bi-x-circle me-1"></i>Job cancelled.', 'secondary');
+                    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-image me-1"></i>Apply to All Books'; }
+                }
+            })
+            .catch(() => clearInterval(interval));
+    }, 4000);
+}
+
+function cartShowStatus(sn, html, type) {
+    const el = document.getElementById('cartStatus_' + sn);
+    if (!el) return;
+    el.style.display = '';
+    el.innerHTML = '<div class="alert alert-' + type + ' py-1 px-2 small mb-0">' + html + '</div>';
+}
+
+// ── Auto-load library when cluster-art modal opens ─────────────────
+document.querySelectorAll('[id^="clusterArtModal_"]').forEach(function(modalEl) {
+    modalEl.addEventListener('shown.bs.modal', function () {
+        var sn = this.id.replace('clusterArtModal_', '');
+        cartLoadLibrary(sn);
+    });
+});
+
+// ── Per-channel HSL canvas preview ───────────────────────────────────
+// NOTE: _cartOrigPixels is declared above alongside _cartSelected
+
+function cartToggleChannels(sn) {
+    const panel = document.getElementById('cartChannels_' + sn);
+    const btn   = document.getElementById('cartChToggle_' + sn);
+    if (!panel) return;
+    const hidden = panel.style.display === 'none';
+    panel.style.display = hidden ? '' : 'none';
+    if (btn) btn.textContent = hidden ? 'hide' : 'show';
+}
+
+// Triangular soft-weight per-channel hue shift — mirrors Python backend
+function cartUpdateChannelPreview(sn) {
+    const preImg = document.getElementById('cartPreviewImg_' + sn);
+    const origPx = _cartOrigPixels[sn];
+    if (!origPx || !preImg) return;
+
+    // Lightroom-matched channel centers and half-widths (hue fraction 0-1)
+    const _chKeys   = ['CH_R','CH_Or','CH_Y','CH_G','CH_C','CH_B','CH_P'];
+    const _chCenter = [15/360, 40/360, 65/360, 135/360, 195/360, 235/360, 285/360];
+    const _chHW     = [45/360, 25/360, 22/360,  55/360,  28/360,  42/360,  30/360];
+
+    const shifts = _chKeys.map(k => {
+        const el = document.getElementById('cart' + k + '_' + sn);
+        return el ? (parseFloat(el.value) || 0) / 360 : 0;
+    });
+
+    const cv = document.getElementById('cartCanvas_' + sn);
+    if (!cv) return;
+    cv.width  = origPx.width;
+    cv.height = origPx.height;
+    const ctx = cv.getContext('2d');
+    ctx.putImageData(origPx, 0, 0);
+
+    const anyShift = shifts.some(v => v !== 0);
+    if (!anyShift) {
+        preImg.src = cv.toDataURL('image/png');
+        return;
+    }
+
+    const imgd = ctx.getImageData(0, 0, cv.width, cv.height);
+    const d    = imgd.data;
+
+    for (let i = 0; i < d.length; i += 4) {
+        const r = d[i]/255, g = d[i+1]/255, b = d[i+2]/255;
+        const vMax = Math.max(r, g, b), vMin = Math.min(r, g, b), delta = vMax - vMin;
+        let h = 0, s = 0, v = vMax;
+        if (delta > 0.001) {
+            s = delta / vMax;
+            if (vMax === r)      h = ((g - b) / delta) % 6;
+            else if (vMax === g) h = (b - r) / delta + 2;
+            else                 h = (r - g) / delta + 4;
+            h = (h * 60) / 360;
+            if (h < 0) h += 1;
+        }
+
+        let dh = 0;
+        for (let ci = 0; ci < _chCenter.length; ci++) {
+            if (shifts[ci] === 0) continue;
+            let dist = Math.abs(h - _chCenter[ci]);
+            if (dist > 0.5) dist = 1 - dist;
+            const w = Math.max(0, 1 - dist / _chHW[ci]);
+            dh += w * shifts[ci];
+        }
+        h = (h + dh + 1) % 1;
+
+        const i6 = h * 6, fi = Math.floor(i6), frac = i6 - fi;
+        const p = v*(1-s), q = v*(1-s*frac), t2 = v*(1-s*(1-frac));
+        let nr = 0, ng = 0, nb = 0;
+        switch (fi % 6) {
+            case 0: nr=v;  ng=t2; nb=p;  break;
+            case 1: nr=q;  ng=v;  nb=p;  break;
+            case 2: nr=p;  ng=v;  nb=t2; break;
+            case 3: nr=p;  ng=q;  nb=v;  break;
+            case 4: nr=t2; ng=p;  nb=v;  break;
+            case 5: nr=v;  ng=p;  nb=q;  break;
+        }
+        d[i]   = Math.round(nr * 255);
+        d[i+1] = Math.round(ng * 255);
+        d[i+2] = Math.round(nb * 255);
+    }
+    ctx.putImageData(imgd, 0, 0);
+    preImg.src = cv.toDataURL('image/png');
+}
+
+// ── Verify All (AJAX) ────────────────────────────────────────────────
+function clusterVerifyAll(clusterName, btn) {
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Verifying…';
+
+    fetch('/api/verify-cluster/' + encodeURIComponent(clusterName), { method: 'POST' })
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            _showVerifyModal(clusterName, data);
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            const body = document.getElementById('vrModalBody');
+            if (body) body.innerHTML = '<div class="alert alert-danger">Verification request failed: ' + err + '</div>';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('verifyResultModal')).show();
+        });
+}
+
+// Track which cluster the modal is showing results for
+let _vrCurrentCluster = null;
+
+function _showVerifyModal(clusterName, data) {
+    _vrCurrentCluster = clusterName;
+    document.getElementById('vrModalCluster').textContent = clusterName;
+    document.getElementById('vrModalBody').innerHTML = _buildVerifyHTML(data);
+    const reloadBtn = document.getElementById('vrReloadBtn');
+    if (reloadBtn) reloadBtn.style.display = (data.total_repairs > 0) ? '' : 'none';
+    const reverifyBtn = document.getElementById('vrReverifyBtn');
+    if (reverifyBtn) reverifyBtn.style.display = '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('verifyResultModal')).show();
+}
+
+function showLastVerification(clusterName) {
+    document.getElementById('vrModalCluster').textContent = clusterName;
+    document.getElementById('vrModalBody').innerHTML =
+        '<div class="text-center text-muted py-4"><span class="spinner-border me-2"></span>Loading last results…</div>';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('verifyResultModal')).show();
+
+    fetch('/api/cluster-review/' + encodeURIComponent(clusterName))
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            if (data.error) {
+                document.getElementById('vrModalBody').innerHTML =
+                    '<div class="alert alert-warning">' + data.error + '</div>';
+            } else {
+                _showVerifyModal(clusterName, data);
+            }
+        })
+        .catch(err => {
+            document.getElementById('vrModalBody').innerHTML =
+                '<div class="alert alert-danger">Failed to load: ' + err + '</div>';
+        });
+}
+
+function reverifyCluster() {
+    if (!_vrCurrentCluster) return;
+    const body = document.getElementById('vrModalBody');
+    body.innerHTML = '<div class="text-center text-muted py-4"><span class="spinner-border me-2"></span>Re-running verification…</div>';
+    document.getElementById('vrReverifyBtn').style.display = 'none';
+    document.getElementById('vrReloadBtn').style.display = 'none';
+
+    fetch('/api/verify-cluster/' + encodeURIComponent(_vrCurrentCluster), { method: 'POST' })
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => { _showVerifyModal(_vrCurrentCluster, data); })
+        .catch(err => {
+            body.innerHTML = '<div class="alert alert-danger">Re-verification failed: ' + err + '</div>';
+        });
+}
+
+function _buildVerifyHTML(d) {
+    const passClass = d.passed ? 'success' : 'danger';
+    const passIcon  = d.passed ? 'bi-check-circle-fill' : 'bi-x-circle-fill';
+    let html = '<div class="alert alert-' + passClass + ' py-2 px-3 mb-3 d-flex align-items-center gap-2">'
+             + '<i class="bi ' + passIcon + ' fs-5 flex-shrink-0"></i>'
+             + '<span>' + d.summary + '</span></div>';
+
+    if (d.checks_run && d.checks_run.length) {
+        html += '<div class="mb-3"><p class="text-muted small fw-bold mb-1" style="letter-spacing:.05em;">CHECKS RUN</p>'
+              + '<div class="d-flex flex-wrap gap-1">';
+        d.checks_run.forEach(c => { html += '<span class="badge bg-secondary">' + c + '</span>'; });
+        html += '</div></div>';
+    }
+
+    if (d.cluster_flags && d.cluster_flags.length) {
+        html += '<div class="mb-3"><p class="text-muted small fw-bold mb-1" style="letter-spacing:.05em;">CLUSTER-LEVEL FLAGS</p>';
+        d.cluster_flags.forEach(f => {
+            const lvl = f.severity === 'CRITICAL' ? 'danger' : f.severity === 'WARNING' ? 'warning' : 'info';
+            html += '<div class="alert alert-' + lvl + ' py-1 px-2 mb-1 small"><strong>' + f.category + ':</strong> ' + f.message;
+            if (f.detail) html += ' <span class="opacity-75">— ' + f.detail + '</span>';
+            html += '</div>';
+        });
+        html += '</div>';
+    }
+
+    if (d.book_reports && Object.keys(d.book_reports).length) {
+        html += '<p class="text-muted small fw-bold mb-2" style="letter-spacing:.05em;">PER-BOOK RESULTS</p>'
+              + '<div class="accordion accordion-flush" id="vrAccordion">';
+        let idx = 0;
+        for (const [folder, rep] of Object.entries(d.book_reports)) {
+            const repairs     = d.book_repairs && d.book_reports ? (d.book_repairs[folder] || null) : null;
+            const repairCount = repairs ? (repairs.repairs_made || 0) : 0;
+            const passCol     = rep.passed ? '#198754' : '#dc3545';
+            const passIco     = rep.passed ? 'bi-check-circle' : 'bi-x-circle';
+            const accId       = 'vrAcc_' + idx;
+            html += '<div class="accordion-item bg-dark border-secondary mb-1" style="border-radius:6px;overflow:hidden;">'
+                  + '<h2 class="accordion-header m-0">'
+                  + '<button class="accordion-button collapsed py-2 px-3 bg-dark text-white small d-flex align-items-center" type="button"'
+                  + ' data-bs-toggle="collapse" data-bs-target="#' + accId + '" style="box-shadow:none;">'
+                  + '<i class="bi ' + passIco + ' me-2 flex-shrink-0" style="color:' + passCol + ';"></i>'
+                  + '<span class="flex-fill">' + folder + '</span>';
+            if (repairCount > 0) html += '<span class="badge bg-warning text-dark ms-2">' + repairCount + ' repair' + (repairCount !== 1 ? 's' : '') + '</span>';
+            if (rep.critical_count) html += '<span class="badge bg-danger ms-1">' + rep.critical_count + ' crit</span>';
+            if (rep.warning_count)  html += '<span class="badge bg-warning text-dark ms-1">' + rep.warning_count + ' warn</span>';
+            html += '</button></h2>'
+                  + '<div id="' + accId + '" class="accordion-collapse collapse">'
+                  + '<div class="accordion-body py-2 px-3 small">';
+            if (rep.flags && rep.flags.length) {
+                rep.flags.forEach(f => {
+                    const lvl = f.severity === 'CRITICAL' ? 'danger' : f.severity === 'WARNING' ? 'warning' : 'info';
+                    html += '<div class="alert alert-' + lvl + ' py-1 px-2 mb-1">'
+                          + '<strong>' + f.category + ':</strong> ' + f.message;
+                    if (f.detail) html += ' <em class="opacity-75">— ' + f.detail + '</em>';
+                    html += '</div>';
+                });
+            } else {
+                html += '<span class="text-success"><i class="bi bi-check me-1"></i>No flags.</span>';
+            }
+            if (repairs && repairs.actions && repairs.actions.length) {
+                html += '<div class="mt-2 border-top border-secondary pt-2"><strong class="text-warning">Auto-repairs:</strong><ul class="mb-0 mt-1">';
+                repairs.actions.forEach(a => {
+                    html += '<li><em>' + a.category + ':</em> ' + a.description;
+                    if (a.old_value && a.new_value)
+                        html += ' <code class="text-muted">' + a.old_value + ' → ' + a.new_value + '</code>';
+                    html += '</li>';
+                });
+                html += '</ul></div>';
+            }
+            if (rep.ollama_review) {
+                html += '<div class="mt-2 border-top border-secondary pt-2 text-muted">'
+                      + '<i class="bi bi-robot me-1"></i><em>' + rep.ollama_review + '</em></div>';
+            }
+            html += '</div></div></div>';
+            idx++;
+        }
+        html += '</div>';
+    }
+    return html;
+}
+
+// ── Generate JPG Covers for Cluster ──────────────────────────────
+function generateClusterJpgs(clusterName, btn) {
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
+
+    fetch('/api/generate-cluster-cover-jpgs/' + clusterName, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+    })
+    .then(r => r.json())
+    .then(d => {
+        btn.disabled = false;
+        if (d.error) {
+            btn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Failed';
+            setTimeout(() => { btn.innerHTML = origHtml; }, 3000);
+            return;
+        }
+        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>' + d.generated + '/' + d.total + ' Done';
+        btn.classList.remove('btn-outline-success');
+        btn.classList.add('btn-success');
+        setTimeout(() => {
+            btn.innerHTML = origHtml;
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-outline-success');
+        }, 3000);
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-x-circle me-1"></i>Error';
+        setTimeout(() => { btn.innerHTML = origHtml; }, 3000);
+    });
+}
+</script>
+{% endblock %}

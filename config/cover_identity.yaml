@@ -1,0 +1,168 @@
+# ═══════════════════════════════════════════════════════════════════════
+# SharpMind Press — Cover Identity System
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Every cover follows the "Branded Frame" layout:
+#   ┌────────────────────────────┐
+#   │  ▀▀▀ TIER COLOR HEADER ▀▀ │  ← 18% height
+#   │     TITLE  /  Subtitle     │
+#   │  ┌──────────────────────┐  │
+#   │  │                      │  │  ← SDXL niche image, framed
+#   │  │     NICHE IMAGE      │  │     Same across entire cluster
+#   │  │     (SDXL art)       │  │     55% of cover height
+#   │  │                      │  │
+#   │  └──────────────────────┘  │
+#   │  ▀▀▀ TIER COLOR FOOTER ▀▀ │  ← 15% height
+#   │                    [LOGO]  │
+#   └────────────────────────────┘
+#
+# The TIER COLOR changes by puzzle type + variant modifier.
+# The NICHE IMAGE stays the same across a cluster.
+# The LAYOUT is identical on every SharpMind Press book.
+#
+# ── How colour assignment works ──────────────────────────────────────
+#
+# 1. Primary colour comes from the PUZZLE TYPE:
+#      word_search → blue, sudoku → green, crossword → purple, etc.
+#
+# 2. Variant modifiers shift the shade:
+#      easy → lighter, hard → darker, large_print → base + white accent,
+#      seasonal → override colour, travel → slate grey
+#
+# 3. The cover generator reads:
+#      puzzle_types.<type>.base_color   → hex
+#      Then checks variant_modifiers.<modifier>.shade_shift or .override
+#
+# ═══════════════════════════════════════════════════════════════════════
+
+# ── Brand constants ──────────────────────────────────────────────────
+brand:
+  name: "SharpMind Press"
+  navy: "#1A2332"
+  gold: "#F0B429"
+  white: "#FFFFFF"
+  logo_path: "assets/logo_white.png"       # white logo for spine and light backgrounds
+  logo_dark_path: "assets/logo.png"        # for light backgrounds
+  logo_icon_path: "assets/logo_icon.png"   # icon-only
+
+# ── Layout proportions (% of front cover height) ────────────────────
+layout:
+  header_height: 0.18          # Top colour band — compact so image sits near optical centre
+  image_height: 0.50           # SDXL niche image — slightly smaller to ensure text fits
+  footer_height: 0.20          # Bottom colour band — anchors the design, badge in upper third
+  image_padding: 0.03          # Padding around the image frame
+  image_border_radius: 20      # Rounded corners on image frame (px at 300dpi)
+  image_border_width: 4        # Gold accent border around image (matches accent line thickness)
+  corner_radius: 0             # Overall cover corner radius (0 = square for KDP)
+
+# ── Puzzle type → primary colour ─────────────────────────────────────
+# High-saturation colours optimised for Amazon thumbnail visibility
+# and impulse-buy psychology. Each hue family is distinct. WCAG AA pass.
+puzzle_types:
+  word_search:
+    base_color: "#1A56A8"       # Cobalt Blue — trust, authority, clean
+    badge_label: "WORD SEARCH"
+  sudoku:
+    base_color: "#1A7A4A"       # Emerald Green — focus, intelligence
+    badge_label: "SUDOKU"
+  crossword:
+    base_color: "#6B2D90"       # Royal Purple — wisdom, creativity, luxury
+    badge_label: "CROSSWORD"
+  maze:
+    base_color: "#C0392B"       # Vivid Crimson — energy, impulse, adventure
+    badge_label: "MAZE"
+  combo:
+    base_color: "#D4850A"       # Rich Amber Gold — warm, premium, special
+    badge_label: "PUZZLE BOOK"
+  window_sudoku:
+    base_color: "#1A8A70"       # Teal Jade — distinct blue-green shift
+    badge_label: "WINDOW SUDOKU"
+  star_sudoku:
+    base_color: "#2E9B65"       # Bright Emerald — approachable, vibrant
+    badge_label: "STAR SUDOKU"
+  samurai_sudoku:
+    base_color: "#14613B"       # Deep Forest — serious, intense, premium
+    badge_label: "SAMURAI SUDOKU"
+
+# ── Variant modifiers ────────────────────────────────────────────────
+# shade_shift: lighten (+) or darken (-) the base colour by this %
+# override: use this colour instead of shifting base
+# accent: additional visual element (border style, badge text)
+variant_modifiers:
+  standard:
+    shade_shift: 0
+    accent: null
+
+  easy:
+    shade_shift: 20             # 20% lighter
+    badge_prefix: "EASY"
+
+  hard:
+    shade_shift: -20            # 20% darker
+    badge_prefix: "HARD"
+
+  large_print:
+    shade_shift: 0
+    badge_prefix: "LARGE PRINT"
+    accent: "white_inner_border" # Extra white border inside frame
+
+  volume_2:
+    shade_shift: 0
+    badge_suffix: "VOL. 2"
+
+  volume_3:
+    shade_shift: 0
+    badge_suffix: "VOL. 3"
+
+  budget:
+    shade_shift: 15             # Slightly lighter
+    badge_suffix: "50 PUZZLES"
+
+  jumbo:
+    shade_shift: -15            # Slightly darker
+    badge_suffix: "200 PUZZLES"
+
+  christmas:
+    override: "#B71C1C"         # Deep Christmas Red — classic, bold
+    badge_prefix: "CHRISTMAS"
+
+  retirement:
+    override: "#E68A00"         # Warm Amber — optimistic, high-energy
+    badge_prefix: "RETIREMENT"
+
+  sub_niche:
+    shade_shift: 0              # Same base colour, sub-niche goes in subtitle
+    accent: "accent_stripe"     # Thin gold stripe below header
+
+  travel:
+    override: "#1A6B82"         # Ocean Teal — adventure, wanderlust
+    badge_prefix: "TRAVEL SIZE"
+
+# ── Derived colour examples (for reference) ─────────────────────────
+#
+# Nurses niche cluster, 22 books:
+#
+#   Book                           | Puzzle Type  | Modifier     | Cover Colour
+#   ─────────────────────────────────────────────────────────────────────────────
+#   Nurse Word Search              | word_search  | standard     | #1A56A8 (cobalt blue)
+#   Nurse Sudoku                   | sudoku       | standard     | #1A7A4A (emerald green)
+#   Nurse Crossword                | crossword    | standard     | #6B2D90 (royal purple)
+#   Nurse Maze                     | maze         | standard     | #C0392B (vivid crimson)
+#   Easy Nurse Sudoku              | sudoku       | easy         | lighter emerald
+#   Hard Nurse Word Search         | word_search  | hard         | darker cobalt
+#   Large Print Nurse WS           | word_search  | large_print  | #1A56A8 + white accent
+#   Large Print Nurse Sudoku       | sudoku       | large_print  | #1A7A4A + white accent
+#   Nurse Brain Games              | combo        | standard     | #D4850A (rich amber)
+#   Nurse WS & Mazes               | combo        | standard     | #D4850A (rich amber)
+#   Nurse WS Vol. 2                | word_search  | volume_2     | #1A56A8 (cobalt blue)
+#   Nurse Sudoku Vol. 2            | sudoku       | volume_2     | #1A7A4A (emerald green)
+#   50-Puzzle Nurse Sudoku         | sudoku       | budget       | lighter emerald
+#   200-Puzzle Nurse WS            | word_search  | jumbo        | darker cobalt
+#   Nurse Christmas Puzzle Book    | combo        | christmas    | #B71C1C (deep red)
+#   Nurse Retirement Puzzle Book   | combo        | retirement   | #E68A00 (warm amber)
+#   ER Nurse Word Search           | word_search  | sub_niche    | #1A56A8 + gold stripe
+#   Pediatric Nurse Puzzles        | word_search  | sub_niche    | #1A56A8 + gold stripe
+#   Travel Nurse Activity Book     | combo        | travel       | #1A6B82 (ocean teal)
+#
+# All books above use the SAME nursing-themed SDXL image.
+# The colour frame is what differentiates them at a glance.

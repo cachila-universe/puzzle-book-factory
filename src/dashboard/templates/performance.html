@@ -1,0 +1,562 @@
+{% extends "base.html" %}
+{% block title %}Performance — BSR & Sales{% endblock %}
+{% block content %}
+
+{# ── Macros (must be defined before first use) ───────────────────── #}
+{% macro cover_verdict_badge(v) %}
+{% if v == 'working' %}<span class="badge bg-success">✅ Strong</span>
+{% elif v == 'slow' %}<span class="badge bg-warning text-dark">⚠️ Slow</span>
+{% elif v == 'redesign' %}<span class="badge bg-danger">🔴 Redesign</span>
+{% elif v == 'monitoring' %}<span class="badge bg-info text-dark">👀 Early</span>
+{% elif v == 'ranked' %}<span class="badge bg-primary" title="Based on BSR — no sales data yet">📈 Ranked</span>
+{% elif v == 'weak' %}<span class="badge bg-warning text-dark" title="Based on BSR — no sales data yet">⚠️ Weak</span>
+{% elif v == 'very_weak' %}<span class="badge bg-danger" title="Based on BSR — no sales data yet">🔴 Very Weak</span>
+{% else %}<span class="text-muted small">—</span>{% endif %}
+{% endmacro %}
+{% macro bsr_badge(bsr) %}{% if bsr %}{% if bsr < 50000 %}<span class="badge bg-success">#{{ "{:,}".format(bsr) }}</span>{% elif bsr < 200000 %}<span class="badge bg-info text-dark">#{{ "{:,}".format(bsr) }}</span>{% elif bsr < 500000 %}<span class="badge bg-warning text-dark">#{{ "{:,}".format(bsr) }}</span>{% else %}<span class="badge bg-danger">#{{ "{:,}".format(bsr) }}</span>{% endif %}{% else %}<span class="text-muted" title="No rank yet — BSR appears after the first sale">no rank</span>{% endif %}{% endmacro %}
+{% macro trend_icon(trend) %}{% if trend == "↑" %}<span class="text-success">↑</span>{% elif trend == "↓" %}<span class="text-danger">↓</span>{% else %}<span class="text-muted">→</span>{% endif %}{% endmacro %}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <h2 class="mb-0"><i class="bi bi-graph-up-arrow me-2"></i>Performance — BSR &amp; Sales</h2>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <!-- Group-by toggle -->
+        <div class="btn-group btn-group-sm" role="group" aria-label="Group by">
+            <input type="radio" class="btn-check" name="groupBy" id="gbFlat"  autocomplete="off" checked>
+            <label class="btn btn-outline-secondary" for="gbFlat">Flat</label>
+
+            <input type="radio" class="btn-check" name="groupBy" id="gbNiche" autocomplete="off">
+            <label class="btn btn-outline-secondary" for="gbNiche">By Niche</label>
+
+            <input type="radio" class="btn-check" name="groupBy" id="gbSeries" autocomplete="off">
+            <label class="btn btn-outline-secondary" for="gbSeries">By Series</label>
+        </div>
+        <button id="salesBtn" class="btn btn-success btn-sm" onclick="refreshSales()">
+            <span id="salesSpinner" class="spinner-border spinner-border-sm d-none me-1" role="status"></span>
+            <i id="salesIcon" class="bi bi-currency-dollar me-1"></i>Refresh Sales
+        </button>
+        <button id="refreshBtn" class="btn btn-primary btn-sm" onclick="refreshBsr()">
+            <span id="refreshSpinner" class="spinner-border spinner-border-sm d-none me-1" role="status"></span>
+            <i id="refreshIcon" class="bi bi-arrow-clockwise me-1"></i>Refresh BSR
+        </button>
+    </div>
+</div>
+
+<!-- BSR status bar -->
+<div id="statusBar" class="alert alert-info d-none mb-2" role="alert">
+    <span id="statusMsg">Fetching BSR data…</span>
+</div>
+<!-- Sales status bar -->
+<div id="salesBar" class="alert alert-info d-none mb-3" role="alert">
+    <span id="salesMsg">Fetching sales data…</span>
+</div>
+
+<!-- Legend -->
+<div class="mb-3 text-muted small">
+    <span class="me-3">↑ BSR improved (lower rank)</span>
+    <span class="me-3">↓ BSR worsened (higher rank)</span>
+    <span class="me-3">→ No change</span>
+    <span class="badge bg-danger me-1">Needs Rework</span> Live &gt;8 weeks, BSR never below 500k
+</div>
+
+{% if not books %}
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-2"></i>No books with ASINs found.
+    First sync ASINs from the <a href="/uploaded" class="alert-link">Uploaded</a> page, then come back here.
+</div>
+{% else %}
+
+<!-- Summary cards -->
+{% set ranked = books | selectattr("bsr") | list %}
+{% set flagged = books | selectattr("needs_rework") | list %}
+{% set hot_count = namespace(n=0) %}
+{% for b in ranked %}{% if b.bsr and b.bsr < 50000 %}{% set hot_count.n = hot_count.n + 1 %}{% endif %}{% endfor %}
+{% set sales_books = books | selectattr("units_30d") | list %}
+{% set total_units = namespace(n=0) %}
+{% set total_royalty = namespace(n=0.0) %}
+{% for b in sales_books %}{% set total_units.n = total_units.n + (b.units_30d or 0) %}{% set total_royalty.n = total_royalty.n + (b.royalty_30d or 0) %}{% endfor %}
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card bg-dark border-secondary text-center">
+            <div class="card-body py-3">
+                <div class="display-6 text-info fw-bold">{{ books | length }}</div>
+                <div class="text-muted small">Books tracked</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-dark border-secondary text-center">
+            <div class="card-body py-3">
+                <div class="display-6 text-success fw-bold">{{ ranked | length }}</div>
+                <div class="text-muted small">Have BSR data</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-dark border-secondary text-center">
+            <div class="card-body py-3">
+                <div class="display-6 text-warning fw-bold">{{ hot_count.n }}</div>
+                <div class="text-muted small">BSR &lt; 50k (hot)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-dark border-secondary text-center">
+            <div class="card-body py-3">
+                <div class="display-6 text-danger fw-bold">{{ flagged | length }}</div>
+                <div class="text-muted small">Need rework</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-dark border-secondary text-center">
+            <div class="card-body py-3">
+                <div class="display-6 text-primary fw-bold">{{ total_units.n }}</div>
+                <div class="text-muted small">Units sold (30d)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-dark border-secondary text-center">
+            <div class="card-body py-3">
+                <div class="display-6 text-success fw-bold">${{ "%.2f"|format(total_royalty.n) }}</div>
+                <div class="text-muted small">Royalties (30d)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cover Analysis + BSR Guide -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-header border-secondary d-flex justify-content-between align-items-center"
+         role="button" onclick="toggleGroup('guidePanel', this)" style="cursor:pointer">
+        <small class="fw-semibold"><i class="bi bi-lightbulb me-1 text-warning"></i>Cover Performance Analysis &amp; Signal Guide</small>
+        <i class="bi bi-chevron-up text-muted" id="chev_guidePanel"></i>
+    </div>
+    <div id="guidePanel" class="card-body py-2">
+        <!-- Cover analysis: generated by JS from table data -->
+        <div id="coverAnalysis" class="mb-3"></div>
+        <hr class="border-secondary my-2">
+        <p class="text-muted small mb-2"><strong>How to read this data:</strong> Amazon does not expose organic search impressions through KDP Reports — that metric is only available if you run Sponsored Product ads. Instead, sales velocity shows how your cover converts once shoppers find it. A book live 30+ days with 0 sales means the cover (or keywords) is not getting clicks.</p>
+        <div class="row g-2 small">
+            <div class="col"><span class="badge bg-success me-1">✅ Strong</span> ≥1 sale/week — cover working</div>
+            <div class="col"><span class="badge bg-warning text-dark me-1">⚠️ Slow</span> ~1 sale/month — weak traction</div>
+            <div class="col"><span class="badge bg-danger me-1">🔴 Redesign</span> 30+ days, 0 sales — cover likely not converting</div>
+            <div class="col"><span class="badge bg-info text-dark me-1">👀 Early</span> &lt;30 days — too soon to judge</div>
+        </div>
+        <div class="row g-2 small mt-1">
+            <div class="col"><span class="badge bg-success me-1">BSR &lt; 50k</span> Several sales/week</div>
+            <div class="col"><span class="badge bg-info text-dark me-1">50k–200k</span> 1–3 sales/week</div>
+            <div class="col"><span class="badge bg-warning text-dark me-1">200k–500k</span> Occasional sale</div>
+            <div class="col"><span class="badge bg-danger me-1">&gt; 500k</span> No organic traffic</div>
+        </div>
+        <p class="text-muted small mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>Click <strong>Refresh Sales</strong> to pull the latest 30-day units &amp; royalties from your KDP Reports dashboard.</p>
+    </div>
+</div>
+
+<!-- Books table — flat view (default) -->
+<div id="viewFlat">
+    <div class="card bg-dark border-secondary">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="bsrTable" class="table table-dark table-hover align-middle mb-0">
+                    <thead class="table-secondary">
+                        <tr>
+                            <th>Niche / Type</th>
+                            <th>ASIN</th>
+                            <th>BSR Today</th>
+                            <th>Trend</th>
+                            <th>Units (30d)</th>
+                            <th>Royalty (30d)</th>
+                            <th>Velocity</th>
+                            <th>Cover</th>
+                            <th>Days Live</th>
+                            <th>Published</th>
+                            <th>Flag</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for b in books %}
+                    <tr{% if b.needs_rework %} class="table-danger"{% endif %}
+                        data-niche="{{ b.niche }}"
+                        data-series="{{ b.niche }}|{{ b.puzzle_type }}"
+                        data-puzzle="{{ b.puzzle_type }}"
+                        data-bsr="{{ b.bsr or '' }}"
+                        data-rework="{{ 'true' if b.needs_rework else 'false' }}"
+                        data-units="{{ b.units_30d if b.units_30d is not none else '' }}"
+                        data-royalty="{{ '%.2f'|format(b.royalty_30d) if b.royalty_30d is not none else '' }}"
+                        data-velocity="{{ b.velocity_wk if b.velocity_wk is not none else '' }}"
+                        data-verdict="{{ b.cover_verdict }}">
+                        <td>
+                            <div class="fw-semibold">{{ b.niche | replace("_", " ") | title }}</div>
+                            <small class="text-muted">{{ b.puzzle_type }}</small>
+                        </td>
+                        <td><a href="https://www.amazon.com/dp/{{ b.asin }}" target="_blank" class="text-info font-monospace small">{{ b.asin }}</a></td>
+                        <td>{{ bsr_badge(b.bsr) }}</td>
+                        <td>{{ trend_icon(b.trend) }}</td>
+                        <td class="text-center">{% if b.units_30d is not none %}<strong>{{ b.units_30d }}</strong>{% else %}<span class="text-muted small">—</span>{% endif %}</td>
+                        <td class="text-center">{% if b.royalty_30d is not none %}<span class="text-success small">${{ '%.2f'|format(b.royalty_30d) }}</span>{% else %}<span class="text-muted small">—</span>{% endif %}</td>
+                        <td class="text-center">{% if b.velocity_wk is not none %}<span class="small">{{ b.velocity_wk }}/wk</span>{% else %}<span class="text-muted small">—</span>{% endif %}</td>
+                        <td>{{ cover_verdict_badge(b.cover_verdict) }}</td>
+                        <td>{% if b.days_live > 56 %}<span class="text-warning">{{ b.days_live }}d</span>{% else %}{{ b.days_live }}d{% endif %}</td>
+                        <td class="text-muted small">{{ b.pub_date }}</td>
+                        <td>{% if b.needs_rework %}<span class="badge bg-danger">Needs Rework</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grouped views — populated by JS from the flat table data above -->
+<div id="viewNiche"  class="d-none"></div>
+<div id="viewSeries" class="d-none"></div>
+
+{% endif %}
+
+<script>
+// ── Group-by toggle ──────────────────────────────────────────────────
+document.getElementById('gbFlat').addEventListener('change',   () => showView('flat'));
+document.getElementById('gbNiche').addEventListener('change',  () => { buildGrouped('niche');  showView('niche'); });
+document.getElementById('gbSeries').addEventListener('change', () => { buildGrouped('series'); showView('series'); });
+
+function showView(mode) {
+    document.getElementById('viewFlat').classList.toggle('d-none', mode !== 'flat');
+    document.getElementById('viewNiche').classList.toggle('d-none', mode !== 'niche');
+    document.getElementById('viewSeries').classList.toggle('d-none', mode !== 'series');
+}
+
+let _groupSeq = 0;
+function buildGrouped(mode) {
+    const containerId = mode === 'niche' ? 'viewNiche' : 'viewSeries';
+    const container = document.getElementById(containerId);
+    if (container.dataset.built) return; // already built
+
+    const rows = Array.from(document.querySelectorAll('#bsrTable tbody tr'));
+    const groups = new Map();
+
+    rows.forEach(row => {
+        const key = mode === 'niche' ? row.dataset.niche : row.dataset.series;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(row);
+    });
+
+    let html = '';
+    groups.forEach((rowList, key) => {
+        const gid = `grp_${mode}_${_groupSeq++}`;
+        const parts = key.split('|');
+        const toTitle = s => s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        const niceTitle = mode === 'niche'
+            ? toTitle(parts[0])
+            : toTitle(parts[0]) + ' <span class="text-muted mx-1">›</span> ' + (parts[1] || '');
+
+        const bsrs = rowList.map(r => parseInt(r.dataset.bsr)).filter(n => n > 0);
+        const bestBsr = bsrs.length ? Math.min(...bsrs) : null;
+        const flaggedCount = rowList.filter(r => r.dataset.rework === 'true').length;
+
+        const metaParts = [`${rowList.length} book${rowList.length !== 1 ? 's' : ''}`];
+        if (bestBsr) metaParts.push(`best BSR: <strong>#${bestBsr.toLocaleString()}</strong>`);
+        else metaParts.push('<span class="text-muted">no rank yet</span>');
+        if (flaggedCount) metaParts.push(`<span class="text-danger">${flaggedCount} need rework</span>`);
+
+        const icon = mode === 'niche' ? 'bi-collection text-info' : 'bi-journal-bookmark text-warning';
+
+        html += `<div class="card bg-dark border-secondary mb-3">
+            <div class="card-header border-secondary d-flex align-items-center justify-content-between py-2"
+                 role="button" onclick="toggleGroup('${gid}', this)" style="cursor:pointer" title="Click to collapse">
+                <span class="fw-semibold"><i class="bi ${icon} me-2"></i>${niceTitle}</span>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted small">${metaParts.join(' &nbsp;·&nbsp; ')}</span>
+                    <i class="bi bi-chevron-up text-muted" id="chev_${gid}"></i>
+                </div>
+            </div>
+            <div id="${gid}" class="card-body p-0"><div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead class="table-secondary"><tr>`;
+
+        // flat cols: 0=niche/type, 1=asin, 2=bsr, 3=trend, 4=samples, 5=days, 6=published, 7=flag
+        if (mode === 'niche') {
+            html += '<th>Puzzle Type</th><th>ASIN</th><th>BSR</th><th>Trend</th><th>Days Live</th><th>Flag</th>';
+        } else {
+            html += '<th>ASIN</th><th>BSR</th><th>Trend</th><th>Days Live</th><th>Published</th><th>Flag</th>';
+        }
+        html += '</tr></thead><tbody>';
+
+        rowList.forEach(origRow => {
+            const cells = origRow.querySelectorAll('td');
+            const trClass = origRow.dataset.rework === 'true' ? ' class="table-danger"' : '';
+            const idxs = mode === 'niche' ? [0, 1, 2, 3, 5, 7] : [1, 2, 3, 5, 6, 7];
+            html += `<tr${trClass}>${idxs.map(i => cells[i] ? cells[i].outerHTML : '<td>—</td>').join('')}</tr>`;
+        });
+
+        html += '</tbody></table></div></div></div>';
+    });
+
+    container.innerHTML = html;
+    container.dataset.built = 'yes';
+}
+
+function toggleGroup(gid, headerEl) {
+    const body = document.getElementById(gid);
+    const chev = document.getElementById('chev_' + gid);
+    if (!body) return;
+    const collapsed = body.style.display === 'none';
+    body.style.display = collapsed ? '' : 'none';
+    chev.classList.toggle('bi-chevron-up', collapsed);
+    chev.classList.toggle('bi-chevron-down', !collapsed);
+}
+
+// ── BSR Refresh ──────────────────────────────────────────────────────
+let _bsrPoller = null;
+let _currentJobId = null;
+
+function refreshBsr() {
+    document.getElementById("refreshBtn").disabled = true;
+    document.getElementById("refreshSpinner").classList.remove("d-none");
+    document.getElementById("refreshIcon").classList.add("d-none");
+    document.getElementById("statusBar").classList.remove("d-none", "alert-danger", "alert-success");
+    document.getElementById("statusBar").classList.add("alert-info");
+    document.getElementById("statusMsg").textContent = "Starting BSR refresh (opening browser)…";
+
+    fetch("/api/performance/refresh", {method: "POST"})
+        .then(r => r.json())
+        .then(data => {
+            if (!data.ok) { _bsrFailed(data.error || "Unknown error"); return; }
+            _currentJobId = data.job_id;
+            _bsrPoller = setInterval(() => _pollBsr(_currentJobId), 3000);
+        })
+        .catch(err => _bsrFailed(String(err)));
+}
+
+function _pollBsr(jobId) {
+    fetch("/api/jobs")
+        .then(r => r.json())
+        .then(jobs => {
+            const job = jobs[jobId];
+            if (!job) return;
+            if (job.status === "complete") { clearInterval(_bsrPoller); _bsrDone(job.message); }
+            else if (job.status === "failed") { clearInterval(_bsrPoller); _bsrFailed(job.error || "BSR refresh failed"); }
+            else if (job.message) { document.getElementById("statusMsg").textContent = job.message; }
+        })
+        .catch(() => {});
+}
+
+function _bsrDone(msg) {
+    document.getElementById("refreshBtn").disabled = false;
+    document.getElementById("refreshSpinner").classList.add("d-none");
+    document.getElementById("refreshIcon").classList.remove("d-none");
+    document.getElementById("statusBar").classList.remove("alert-info");
+    const noRanks = msg && msg.startsWith("BSR updated for 0/");
+    document.getElementById("statusBar").classList.add(noRanks ? "alert-warning" : "alert-success");
+    if (noRanks) {
+        const total = (msg.match(/0\/([\d]+)/) || [])[1] || '?';
+        document.getElementById("statusMsg").innerHTML =
+            `<i class="bi bi-info-circle me-1"></i>No books have a BSR yet (${total} checked). ` +
+            `<strong>BSR only appears on Amazon after a book's first sale.</strong>`;
+    } else {
+        document.getElementById("statusMsg").textContent = msg || "BSR data updated.";
+        setTimeout(() => location.reload(), 2000);
+    }
+}
+
+function _bsrFailed(msg) {
+    document.getElementById("refreshBtn").disabled = false;
+    document.getElementById("refreshSpinner").classList.add("d-none");
+    document.getElementById("refreshIcon").classList.remove("d-none");
+    document.getElementById("statusBar").classList.remove("alert-info");
+    document.getElementById("statusBar").classList.add("alert-danger");
+    document.getElementById("statusMsg").textContent = "Error: " + msg;
+}
+
+function _bsrInfo(msg) {
+    document.getElementById("refreshBtn").disabled = false;
+    document.getElementById("refreshSpinner").classList.add("d-none");
+    document.getElementById("refreshIcon").classList.remove("d-none");
+    document.getElementById("statusBar").classList.remove("alert-danger", "alert-success");
+    document.getElementById("statusBar").classList.add("alert-info");
+    document.getElementById("statusMsg").innerHTML = msg;
+}
+
+// ── Cover Analysis Card ──────────────────────────────────────────────
+function buildCoverAnalysis() {
+    const rows = Array.from(document.querySelectorAll('#bsrTable tbody tr'));
+    if (!rows.length) return;
+
+    const hasSalesData = rows.some(r => r.dataset.units !== '');
+    const verdictMap = {};
+    rows.forEach(r => { const v = r.dataset.verdict || 'no_data'; verdictMap[v] = (verdictMap[v] || 0) + 1; });
+
+    const redesign = verdictMap['redesign'] || 0;
+    const slow     = verdictMap['slow'] || 0;
+    const working  = verdictMap['working'] || 0;
+    const early    = verdictMap['monitoring'] || 0;
+    const veryWeak = verdictMap['very_weak'] || 0;
+    const total    = rows.length;
+
+    let html = '<div class="row g-3">';
+
+    if (!hasSalesData) {
+        const ranked = rows.filter(r => r.dataset.bsr !== '').length;
+        html += `<div class="col-12"><div class="alert alert-secondary mb-0 py-2">
+            <i class="bi bi-bar-chart me-1"></i>
+            <strong>Sales data not yet fetched.</strong> Click <strong>Refresh Sales</strong> above to pull
+            units sold &amp; royalties from <strong>kdpreports.amazon.com/dashboard</strong>. Showing BSR-based proxies for now.
+            <a href="/analytics" class="ms-2 text-info small">→ Revenue charts &amp; history on Analytics</a>
+        </div></div>`;
+        html += `<div class="col-md-4"><div class="card bg-dark border-secondary h-100"><div class="card-body">
+            <div class="fw-semibold mb-1"><i class="bi bi-award text-success me-1"></i>Ranked books (BSR signal)</div>
+            <div class="display-6 fw-bold text-success">${ranked}<span class="fs-6 text-muted">/${total}</span></div>
+            <div class="text-muted small mt-1">Have a BSR — a rank only appears after the first sale, so these are generating revenue.</div>
+        </div></div></div>`;
+        html += `<div class="col-md-4"><div class="card bg-dark border-secondary h-100"><div class="card-body">
+            <div class="fw-semibold mb-1"><i class="bi bi-exclamation-circle text-danger me-1"></i>Weak / no signal</div>
+            <div class="display-6 fw-bold text-danger">${veryWeak + redesign}<span class="fs-6 text-muted">/${total}</span></div>
+            <div class="text-muted small mt-1">BSR &gt; 500k or 30+ days with no rank. Cover may not be attracting clicks — consider updating cover or keywords.</div>
+        </div></div></div>`;
+        html += `<div class="col-md-4"><div class="card bg-dark border-secondary h-100"><div class="card-body">
+            <div class="fw-semibold mb-1"><i class="bi bi-lightbulb text-warning me-1"></i>What to do next</div>
+            <ul class="small text-muted mb-0 ps-3">
+                <li>Click <strong>Refresh Sales</strong> to get real unit counts from KDP</li>
+                <li>Books unranked after 30+ days → refresh cover &amp; keywords</li>
+                <li>BSR &lt; 200k → likely has sales; refresh to confirm</li>
+            </ul>
+        </div></div></div>`;
+    } else {
+        const totalUnits   = rows.reduce((s, r) => s + (parseInt(r.dataset.units)   || 0), 0);
+        const totalRoyalty = rows.reduce((s, r) => s + (parseFloat(r.dataset.royalty) || 0), 0);
+        const velRows = rows.filter(r => r.dataset.velocity !== '');
+        const avgVelocity = velRows.length
+            ? velRows.reduce((s, r) => s + parseFloat(r.dataset.velocity), 0) / velRows.length
+            : 0;
+
+        html += `<div class="col-md-3"><div class="card bg-dark border-secondary h-100"><div class="card-body">
+            <div class="fw-semibold mb-1"><i class="bi bi-cart-check text-primary me-1"></i>Total units (30d)</div>
+            <div class="display-6 fw-bold text-primary">${totalUnits}</div>
+            <div class="text-muted small mt-1">Avg velocity: ${avgVelocity.toFixed(2)}/wk per book</div>
+        </div></div></div>`;
+        html += `<div class="col-md-3"><div class="card bg-dark border-secondary h-100"><div class="card-body">
+            <div class="fw-semibold mb-1"><i class="bi bi-currency-dollar text-success me-1"></i>Total royalties (30d)</div>
+            <div class="display-6 fw-bold text-success">$${totalRoyalty.toFixed(2)}</div>
+            <div class="text-muted small mt-1">Avg per book: $${(totalRoyalty / total).toFixed(2)}</div>
+        </div></div></div>`;
+        if (redesign > 0) {
+            html += `<div class="col-md-3"><div class="card bg-dark border-danger h-100"><div class="card-body">
+                <div class="fw-semibold mb-1 text-danger"><i class="bi bi-exclamation-circle me-1"></i>${redesign} cover${redesign !== 1 ? 's' : ''} need redesign</div>
+                <div class="text-muted small">Live 30+ days with 0 sales. Shoppers aren't clicking through — consider a new cover image, better subtitle, or stronger keywords.</div>
+            </div></div></div>`;
+        }
+        if (working > 0) {
+            html += `<div class="col-md-3"><div class="card bg-dark border-success h-100"><div class="card-body">
+                <div class="fw-semibold mb-1 text-success"><i class="bi bi-check-circle me-1"></i>${working} strong cover${working !== 1 ? 's' : ''}</div>
+                <div class="text-muted small">≥1 sale/week. These covers are converting — study what's working and apply the same style to slower books.</div>
+            </div></div></div>`;
+        }
+        if (redesign === 0 && working === 0) {
+            html += `<div class="col-md-6"><div class="card bg-dark border-secondary h-100"><div class="card-body">
+                <div class="fw-semibold mb-1"><i class="bi bi-lightbulb text-warning me-1"></i>Analysis</div>
+                <div class="text-muted small">${slow} book${slow !== 1 ? 's' : ''} showing slow traction (&lt;1 sale/wk) and ${early} too early to judge. New books take 4–8 weeks to gain search visibility.</div>
+            </div></div></div>`;
+        }
+    }
+
+    html += '</div>';
+    document.getElementById('coverAnalysis').innerHTML = html;
+}
+
+// ── Sales Refresh ────────────────────────────────────────────────────
+let _salesPoller = null;
+let _currentSalesJobId = null;
+
+function refreshSales() {
+    document.getElementById('salesBtn').disabled = true;
+    document.getElementById('salesSpinner').classList.remove('d-none');
+    document.getElementById('salesIcon').classList.add('d-none');
+    document.getElementById('salesBar').classList.remove('d-none', 'alert-danger', 'alert-success', 'alert-warning');
+    document.getElementById('salesBar').classList.add('alert-info');
+    document.getElementById('salesMsg').textContent = 'Connecting to KDP Reports dashboard…';
+
+    fetch('/api/performance/sales_refresh', {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            if (!data.ok) { _salesFailed(data.error || 'Unknown error'); return; }
+            _currentSalesJobId = data.job_id;
+            _salesPoller = setInterval(() => _pollSales(_currentSalesJobId), 3000);
+        })
+        .catch(err => _salesFailed(String(err)));
+}
+
+function _pollSales(jobId) {
+    fetch('/api/jobs')
+        .then(r => r.json())
+        .then(jobs => {
+            const job = jobs[jobId];
+            if (!job) return;
+            if (job.status === 'complete') { clearInterval(_salesPoller); _salesDone(job.message); }
+            else if (job.status === 'failed') { clearInterval(_salesPoller); _salesFailed(job.error || 'Sales refresh failed'); }
+            else if (job.message) { document.getElementById('salesMsg').textContent = job.message; }
+        })
+        .catch(() => {});
+}
+
+function _salesDone(msg) {
+    document.getElementById('salesBtn').disabled = false;
+    document.getElementById('salesSpinner').classList.add('d-none');
+    document.getElementById('salesIcon').classList.remove('d-none');
+    document.getElementById('salesBar').classList.remove('alert-info');
+    document.getElementById('salesBar').classList.add('alert-success');
+    document.getElementById('salesMsg').textContent = msg || 'Sales data updated.';
+    setTimeout(() => location.reload(), 2000);
+}
+
+function _salesFailed(msg) {
+    document.getElementById('salesBtn').disabled = false;
+    document.getElementById('salesSpinner').classList.add('d-none');
+    document.getElementById('salesIcon').classList.remove('d-none');
+    document.getElementById('salesBar').classList.remove('alert-info');
+    document.getElementById('salesBar').classList.add('alert-danger');
+    document.getElementById('salesMsg').innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i>Sales refresh failed: ${msg}`;
+}
+
+// ── Socket fast path ─────────────────────────────────────────────────
+if (typeof io !== "undefined") {
+    const socket = io();
+    socket.on("bsr_progress", data => {
+        if (data.job_id === _currentJobId)
+            document.getElementById("statusMsg").textContent =
+                `Fetching BSR ${data.current}/${data.total} (${data.asin})…`;
+    });
+    socket.on("bsr_complete", data => {
+        if (data.job_id !== _currentJobId) return;
+        clearInterval(_bsrPoller);
+        if (data.updated === 0) {
+            _bsrInfo(`<i class="bi bi-info-circle me-1"></i>Refresh complete — no ranks found. <strong>BSR only appears after a book's first sale.</strong> Check back once orders come in.`);
+        } else {
+            _bsrDone(`Updated ${data.updated}/${data.total} books.`);
+        }
+    });
+    socket.on("sales_complete", data => {
+        if (data.job_id !== _currentSalesJobId) return;
+        clearInterval(_salesPoller);
+        if (data.error) {
+            _salesFailed(data.error);
+        } else if (data.updated === 0) {
+            document.getElementById('salesBtn').disabled = false;
+            document.getElementById('salesSpinner').classList.add('d-none');
+            document.getElementById('salesIcon').classList.remove('d-none');
+            document.getElementById('salesBar').classList.remove('alert-info');
+            document.getElementById('salesBar').classList.add('alert-warning');
+            document.getElementById('salesMsg').innerHTML =
+                `<i class="bi bi-info-circle me-1"></i>KDP Reports returned ${data.records || 0} records but none matched your books. ` +
+                `This usually means no sales in the last 30 days, or title matching failed.`;
+        } else {
+            _salesDone(`Sales updated: ${data.total_units} total units across ${data.updated} books.`);
+        }
+    });
+}
+
+// Build cover analysis on page load
+document.addEventListener('DOMContentLoaded', buildCoverAnalysis);
+</script>
+{% endblock %}
+
